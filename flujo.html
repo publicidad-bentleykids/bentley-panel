@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flujo · Bentley Kids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="contenido"></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+encabezado("flujo.html","Flujo","Cada pedido avanza de izquierda a derecha según lo que responde el cliente.");
+document.getElementById("contenido").insertAdjacentHTML("beforeend",'<div class="tablero" id="tab"></div>');
+iniciar(async()=>{const filas=await pedidos();const tab=document.getElementById("tab");tab.replaceChildren();
+ for(const e of ESTADOS){const lista=filas.filter(f=>f.estado===e.id);const col=el("section","col");
+  const h=el("h3",null,e.t);h.append(el("span","n",lista.length));col.append(h);
+  if(!lista.length)col.append(el("div","vacio",e.futuro?"Próximamente":"Sin pedidos"));
+  for(const f of lista){const t=el("div","tarj");t.style.setProperty("--c",e.c);t.append(el("b",null,f.pedido),el("small",null,`${f.ciudad||"—"} · ${hace(f.actualizado_en)}`));if(f.motivo)t.append(el("small",null,f.motivo));col.append(t)}
+  tab.append(col)}});
+</script>
+</body>
+</html>

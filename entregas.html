@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entregas · Bentley Kids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="contenido"></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+encabezado("entregas.html","Entregas","Pedidos enviados y entregados al cliente final.");
+document.getElementById("contenido").insertAdjacentHTML("beforeend",'<div class="pronto"><h2>Lo que verá aquí cuando se conecte</h2><p class="sub">Esta sección todavía no recibe datos. Se llena cuando el motor lea el estado de las guías en Effi.</p><ul><li>Pedidos en camino con su transportadora y número de guía.</li><li>Pedidos entregados, con fecha y días que tardó cada ciudad.</li><li>Filtros por transportadora, ciudad y fecha de entrega.</li><li>Entregas que se demoran más de lo prometido, para avisar a tiempo.</li></ul></div>');
+iniciar(async()=>{await pedidos()});
+</script>
+</body>
+</html>

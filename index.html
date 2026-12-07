@@ -3,74 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pedidos Bentley Kids</title>
-<style>
-:root{--bg:#f6f7f9;--card:#fff;--txt:#1b2430;--mut:#6b7686;--line:#e2e6ec;--acc:#2f6fed;--ok:#1f9d6b;--warn:#c98a00;--bad:#d1435b}
-@media (prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--txt:#e8edf3;--mut:#93a0b1;--line:#2a3340;--acc:#6b9bff;--ok:#43c394;--warn:#e3ad33;--bad:#f0788d}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,sans-serif}
-header{padding:16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
-h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:13px}
-.banner{margin:0 16px 8px;padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--warn);color:var(--warn);font-size:13px}
-.tablero{display:flex;gap:12px;overflow-x:auto;padding:8px 16px 24px;align-items:flex-start}
-.col{flex:0 0 220px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
-.col.futuro{opacity:.55}
-.col h2{font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
-.n{font-weight:700;border-radius:99px;padding:1px 8px;background:var(--bg);border:1px solid var(--line)}
-.tarjeta{border:1px solid var(--line);border-left:4px solid var(--c,var(--acc));border-radius:8px;padding:8px;margin-bottom:6px;background:var(--bg)}
-.tarjeta b{font-size:14px}.tarjeta small{display:block;color:var(--mut)}
-.vacio{color:var(--mut);font-size:13px}
-</style>
+<title>Resumen · Bentley Kids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header>
-  <div><h1>Pedidos Bentley Kids</h1><div class="sub">Contraentrega fuera de Bogotá · se actualiza solo cada 10 segundos</div></div>
-  <div class="sub" id="estado">Cargando…</div>
-</header>
-<div id="aviso" class="banner" hidden>Modo demostración: datos de ejemplo. Se conectará al motor al configurar la base del panel.</div>
-<main class="tablero" id="tablero"></main>
+<main id="contenido"></main>
 <script src="config.js"></script>
+<script src="app.js"></script>
 <script>
-const COLUMNAS=[
- {id:"por_confirmar",t:"Por confirmar",c:"var(--warn)"},
- {id:"en_cambio",t:"Cliente cambiando datos",c:"var(--warn)"},
- {id:"requiere_asesor",t:"Requiere asesor",c:"var(--bad)"},
- {id:"confirmado",t:"Confirmados",c:"var(--ok)"},
- {id:"despachando",t:"Creando remisión y guía",c:"var(--acc)"},
- {id:"con_guia",t:"Con guía",c:"var(--acc)"},
- {id:"guia_enviada",t:"Guía enviada al cliente",c:"var(--acc)"},
- {id:"preparado",t:"Preparados",c:"var(--ok)"},
- {id:"enviado",t:"Enviados",c:"var(--mut)",futuro:true},
- {id:"entregado",t:"Entregados",c:"var(--mut)",futuro:true},
- {id:"devuelto",t:"Devueltos",c:"var(--mut)",futuro:true}];
-const cfg=window.PANEL_CONFIG||{};
-const demo=!(cfg.url&&cfg.anonKey);
-function hace(iso){const m=Math.max(0,Math.round((Date.now()-new Date(iso))/60000));return m<1?"ahora":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
-function datosDemo(){const t=m=>new Date(Date.now()-m*60000).toISOString();
- return [["#7001","Medellín","por_confirmar",4],["#7002","Cali","por_confirmar",9],["#7003","Barranquilla","en_cambio",12],
- ["#7004","Pereira","requiere_asesor",30],["#7005","Bucaramanga","confirmado",15],["#7006","Cartagena","despachando",3],
- ["#7007","Manizales","con_guia",50],["#7008","Cúcuta","guia_enviada",120],["#7009","Neiva","preparado",300]]
- .map(([pedido,ciudad,estado,m])=>({pedido,ciudad,estado,actualizado_en:t(m)}))}
-async function cargar(){
- if(demo)return datosDemo();
- const r=await fetch(`${cfg.url}/rest/v1/pedidos_panel?select=pedido,ciudad,estado,motivo,actualizado_en&order=actualizado_en.desc&limit=500`,
-  {headers:{apikey:cfg.anonKey,Authorization:`Bearer ${cfg.anonKey}`}});
- if(!r.ok)throw new Error(r.status);return r.json()}
-function pintar(filas){
- const tab=document.getElementById("tablero");tab.replaceChildren();
- for(const c of COLUMNAS){
-  const lista=filas.filter(f=>f.estado===c.id);
-  const col=document.createElement("section");col.className="col"+(c.futuro?" futuro":"");
-  const h=document.createElement("h2");h.textContent=c.t;const n=document.createElement("span");n.className="n";n.textContent=lista.length;h.append(n);col.append(h);
-  if(!lista.length){const v=document.createElement("div");v.className="vacio";v.textContent=c.futuro?"Próximamente":"Sin pedidos";col.append(v)}
-  for(const f of lista){const d=document.createElement("div");d.className="tarjeta";d.style.setProperty("--c",c.c);
-   const b=document.createElement("b");b.textContent=f.pedido;const s=document.createElement("small");s.textContent=`${f.ciudad||"—"} · ${hace(f.actualizado_en)}`;d.append(b,s);
-   if(f.motivo){const m=document.createElement("small");m.textContent=f.motivo;d.append(m)}col.append(d)}
-  tab.append(col)}}
-async function ciclo(){
- const est=document.getElementById("estado");
- try{pintar(await cargar());est.textContent="Actualizado "+new Date().toLocaleTimeString("es-CO")}
- catch(e){est.textContent="Sin conexión con el panel; reintentando…"}}
-document.getElementById("aviso").hidden=!demo;ciclo();setInterval(ciclo,10000);
+encabezado("index.html","Resumen","Cómo va la confirmación de pedidos contraentrega fuera de Bogotá. Se actualiza solo.");
+const c=document.getElementById("contenido");
+c.insertAdjacentHTML("beforeend",`<div id="err"></div><div class="cuadro" id="kpis"></div>
+<div class="dos"><section class="panel"><h2>Embudo del pedido</h2><div id="embudo"></div></section>
+<section class="panel"><h2>Necesitan atención</h2><ul class="lista" id="atencion"></ul></section></div>
+<section class="panel"><h2>Últimos movimientos</h2><ul class="lista" id="mov"></ul></section>`);
+iniciar(async()=>{
+ const [filas,ev]=await Promise.all([pedidos(),eventos().catch(()=>[])]);
+ const cuenta=id=>filas.filter(f=>f.estado===id).length;
+ const activos=filas.filter(f=>(POR_ID[f.estado]||{}).activo).length;
+ const kp=document.getElementById("kpis");kp.replaceChildren();
+ for(const [t,n,cl,h] of [["Pedidos en proceso",activos,"","pedidos.html"],["Por confirmar",cuenta("por_confirmar"),"","pedidos.html#por_confirmar"],
+   ["Requieren asesor",cuenta("requiere_asesor")+cuenta("en_cambio"),cuenta("requiere_asesor")?"alerta":"","pedidos.html#requiere_asesor"],
+   ["Confirmados",cuenta("confirmado"),"ok","pedidos.html#confirmado"],["Preparados",cuenta("preparado"),"ok","pedidos.html#preparado"]]){
+  const a=el("a","kpi "+cl);a.href=h;a.append(el("small",null,t),el("b",null,n));kp.append(a)}
+ const em=document.getElementById("embudo");em.replaceChildren();
+ const max=Math.max(1,...ESTADOS.filter(e=>!e.futuro).map(e=>cuenta(e.id)));
+ for(const e of ESTADOS.filter(e=>!e.futuro)){const a=el("a","fila");a.href="pedidos.html#"+e.id;
+  const b=el("div","barra"),i=el("i");i.style.width=(cuenta(e.id)/max*100)+"%";i.style.setProperty("--c",e.c);b.append(i);
+  a.append(el("span",null,e.t),b,el("em",null,cuenta(e.id)));em.append(a)}
+ const at=document.getElementById("atencion");at.replaceChildren();
+ const urg=filas.filter(f=>["requiere_asesor","en_cambio"].includes(f.estado)||(f.estado==="por_confirmar"&&Date.now()-new Date(f.actualizado_en)>3600000));
+ if(!urg.length)at.append(el("li","vacio","Nada pendiente por ahora."));
+ for(const f of urg.slice(0,8)){const li=el("li");const d=el("div");d.append(el("b",null,f.pedido),el("br"),el("small",null,`${f.ciudad||"—"} · ${hace(f.actualizado_en)}${f.motivo?" · "+f.motivo:""}`));li.append(d,pildora(f.estado));at.append(li)}
+ const mv=document.getElementById("mov");mv.replaceChildren();
+ if(!ev.length)mv.append(el("li","vacio","Aún no hay movimientos."));
+ for(const e of ev){const li=el("li");const d=el("div");d.append(el("b",null,e.pedido));li.append(d,pildora(e.estado),el("small",null,hace(e.ocurrio_en)));mv.append(li)}
+});
 </script>
 </body>
 </html>
