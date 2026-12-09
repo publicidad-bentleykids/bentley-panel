@@ -56,3 +56,11 @@ tr:first-child td{border-top:0}
 .pronto{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:24px;max-width:640px}
 .pronto ul{color:var(--mut);padding-left:20px;margin:8px 0 0}
 .aviso{background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+
+.login{max-width:360px;display:grid;gap:10px}
+.login input,.btn{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+.btn{cursor:pointer;font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.sec{background:var(--card);color:var(--txt);border-color:var(--line)}
+.btn[disabled]{opacity:.5;cursor:default}
+.barra{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}
+.msg{margin:0 0 12px;color:var(--mut)}.msg.mal{color:var(--bad)}.msg.ok{color:var(--ok)}

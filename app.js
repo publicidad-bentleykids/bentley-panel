@@ -12,7 +12,7 @@ const ESTADOS=[
  {id:"entregado",t:"Entregados",tono:"gris",c:"var(--mut)",futuro:1},
  {id:"devuelto",t:"Devueltos",tono:"gris",c:"var(--mut)",futuro:1}];
 const POR_ID=Object.fromEntries(ESTADOS.map(e=>[e.id,e]));
-const NAV=[["index.html","Resumen"],["flujo.html","Flujo"],["pedidos.html","Pedidos"],["entregas.html","Entregas"],["devoluciones.html","Devoluciones"]];
+const NAV=[["index.html","Resumen"],["flujo.html","Flujo"],["asesor.html","Asesor"],["pedidos.html","Pedidos"],["entregas.html","Entregas"],["devoluciones.html","Devoluciones"]];
 const cfg=window.PANEL_CONFIG||{};
 async function api(ruta){
  const r=await fetch(`${cfg.url}/rest/v1/${ruta}`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${cfg.anonKey}`}});

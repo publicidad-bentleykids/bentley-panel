@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asesor · Bentley Kids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="contenido"></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+encabezado("asesor.html","Bandeja del asesor","Pedidos que esperan a una persona. Cuando termine de atender al cliente y corregir los datos en Effi, márquelo como resuelto: el sistema sigue solo con la remisión y la guía.");
+const main=document.getElementById("contenido");
+const caja=el("div");main.append(caja);
+let sesion=null;
+try{sesion=JSON.parse(localStorage.getItem("asesor")||"null")}catch(e){}
+function guardar(s){sesion=s;try{s?localStorage.setItem("asesor",JSON.stringify(s)):localStorage.removeItem("asesor")}catch(e){}}
+async function auth(grant,cuerpo){
+ const r=await fetch(`${cfg.url}/auth/v1/token?grant_type=${grant}`,{method:"POST",headers:{apikey:cfg.anonKey,"Content-Type":"application/json"},body:JSON.stringify(cuerpo)});
+ if(!r.ok)throw new Error("auth");const j=await r.json();
+ return{token:j.access_token,refresh:j.refresh_token,email:(j.user||{}).email||""}}
+async function conToken(f){
+ try{return await f(sesion.token)}catch(e){
+  if(e.status!==401||!sesion.refresh)throw e;
+  try{guardar(await auth("refresh_token",{refresh_token:sesion.refresh}))}catch(x){guardar(null);pintar();throw e}
+  return f(sesion.token)}}
+async function marcar(pedido){
+ return conToken(async t=>{
+  const r=await fetch(`${cfg.url}/rest/v1/acciones_panel`,{method:"POST",headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({pedido,accion:"resolver"})});
+  if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}})}
+function entrar(){
+ caja.replaceChildren();
+ const f=el("form","login"),m=el("p","msg");
+ const em=Object.assign(el("input"),{type:"email",placeholder:"Correo",required:true,autocomplete:"username"});
+ const pw=Object.assign(el("input"),{type:"password",placeholder:"Contraseña",required:true,autocomplete:"current-password"});
+ const b=Object.assign(el("button","btn","Entrar"),{type:"submit"});
+ f.append(em,pw,b,m);
+ f.addEventListener("submit",async ev=>{ev.preventDefault();b.disabled=true;m.className="msg";m.textContent="Entrando…";
+  try{guardar(await auth("password",{email:em.value.trim(),password:pw.value}));pintar()}
+  catch(e){m.className="msg mal";m.textContent="Correo o contraseña incorrectos.";b.disabled=false}});
+ caja.append(f)}
+let hechos=new Set();
+async function lista(){const d=await pedidos();return d.filter(x=>x.estado==="requiere_asesor"&&!hechos.has(x.pedido))}
+function tabla(datos,aviso){
+ caja.replaceChildren();
+ const barra=el("div","barra");barra.append(el("span","msg","Sesión: "+sesion.email));
+ const so=el("button","btn sec","Salir");so.onclick=()=>{guardar(null);pintar()};barra.append(so);caja.append(barra);
+ if(aviso)caja.append(el("p","msg ok",aviso));
+ const w=el("div","tabla-w"),t=el("table"),h=el("thead"),hr=el("tr");
+ for(const x of ["Pedido","Ciudad","Motivo","Desde",""])hr.append(el("th",null,x));
+ h.append(hr);const cb=el("tbody");t.append(h,cb);w.append(t);caja.append(w);
+ if(!datos.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos esperando al asesor.");td.colSpan=5;tr.append(td);cb.append(tr)}
+ for(const x of datos){
+  const b=el("button","btn","Marcar resuelto");
+  b.onclick=async()=>{b.disabled=true;b.textContent="Enviando…";
+   try{await marcar(x.pedido);hechos.add(x.pedido);tabla(datos.filter(y=>y!==x),`Listo: ${x.pedido} quedó resuelto. El sistema lo toma en 1–2 minutos.`)}
+   catch(e){b.disabled=false;b.textContent="Marcar resuelto";caja.prepend(el("p","msg mal",e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."))}};
+  const td=el("td");td.append(b);
+  const tr=el("tr");tr.append(el("td",null,x.pedido),el("td",null,x.ciudad||"—"),el("td",null,x.motivo||"—"),el("td",null,hace(x.actualizado_en)),td);cb.append(tr)}}
+async function pintar(){
+ if(!sesion){entrar();return}
+ try{tabla(await lista())}catch(e){caja.replaceChildren(el("p","msg mal","No se pudo cargar la lista."))}}
+pintar();
+setInterval(()=>{if(sesion&&!caja.querySelector("button[disabled]"))pintar()},30000);
+</script>
+</body>
+</html>
