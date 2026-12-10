@@ -27,10 +27,18 @@ async function conToken(f){
   if(e.status!==401||!sesion.refresh)throw e;
   try{guardar(await auth("refresh_token",{refresh_token:sesion.refresh}))}catch(x){guardar(null);pintar();throw e}
   return f(sesion.token)}}
-async function marcar(pedido){
+async function marcar(pedido,accion="resolver"){
  return conToken(async t=>{
-  const r=await fetch(`${cfg.url}/rest/v1/acciones_panel`,{method:"POST",headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({pedido,accion:"resolver"})});
+  const r=await fetch(`${cfg.url}/rest/v1/acciones_panel`,{method:"POST",headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({pedido,accion})});
   if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}})}
+function pruebas(){
+ const w=el("div","panel");w.style.marginTop="18px";w.append(el("h2",null,"Pruebas"),el("p","msg","Vuelve a dejar un pedido de prueba como nuevo: el sistema le escribe otra vez al celular de prueba. Solo funciona con pedidos de prueba (nunca con clientes reales)."));
+ const f=el("div","barra"),i=Object.assign(el("input"),{value:"#PRUEBA-7981"});i.style.cssText="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt)";
+ const b=el("button","btn sec","Reiniciar prueba"),m=el("p","msg");
+ b.onclick=async()=>{b.disabled=true;m.className="msg";m.textContent="Enviando…";
+  try{await marcar(i.value.trim(),"reiniciar_prueba");m.className="msg ok";m.textContent="Listo. En 1 a 5 minutos el sistema te vuelve a escribir."}
+  catch(e){m.className="msg mal";m.textContent="No se pudo enviar. Revise su sesión."}b.disabled=false};
+ f.append(i,b);w.append(f,m);return w}
 function entrar(){
  caja.replaceChildren();
  const f=el("form","login"),m=el("p","msg");
@@ -59,7 +67,8 @@ function tabla(datos,aviso){
    try{await marcar(x.pedido);hechos.add(x.pedido);tabla(datos.filter(y=>y!==x),`Listo: ${x.pedido} quedó resuelto. El sistema lo toma en 1–2 minutos.`)}
    catch(e){b.disabled=false;b.textContent="Marcar resuelto";caja.prepend(el("p","msg mal",e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."))}};
   const td=el("td");td.append(b);
-  const tr=el("tr");tr.append(el("td",null,x.pedido),el("td",null,x.ciudad||"—"),el("td",null,x.motivo||"—"),el("td",null,hace(x.actualizado_en)),td);cb.append(tr)}}
+  const tr=el("tr");tr.append(el("td",null,x.pedido),el("td",null,x.ciudad||"—"),el("td",null,x.motivo||"—"),el("td",null,hace(x.actualizado_en)),td);cb.append(tr)}
+ caja.append(pruebas())}
 async function pintar(){
  if(!sesion){entrar();return}
  try{tabla(await lista())}catch(e){caja.replaceChildren(el("p","msg mal","No se pudo cargar la lista."))}}
