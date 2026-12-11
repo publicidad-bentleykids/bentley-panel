@@ -1,6 +1,7 @@
 // Utilidades compartidas por todas las páginas del panel (solo lectura, sin datos personales).
 const ESTADOS=[
  {id:"preventa",t:"Preventa (en espera)",tono:"warn",c:"var(--warn)",activo:1},
+ {id:"preventa_confirmada",t:"Preventa · datos confirmados",tono:"warn",c:"var(--warn)",activo:1},
  {id:"por_confirmar",t:"Por confirmar",tono:"warn",c:"var(--warn)",activo:1},
  {id:"en_cambio",t:"Cambiando datos",tono:"warn",c:"var(--warn)",activo:1},
  {id:"requiere_asesor",t:"Requiere asesor",tono:"bad",c:"var(--bad)",activo:1},
