@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pedido · Bentley Kids</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="app.css">
@@ -16,7 +16,7 @@
 const numero=(new URLSearchParams(location.search).get("p")||"").trim();
 encabezado("pedidos.html",numero||"Pedido","Estado actual, historial y cambios manuales de este pedido.");
 const main=document.getElementById("contenido");
-const volver=el("a",null,"← Volver a Pedidos");volver.href="pedidos.html";volver.style.cssText="display:inline-block;margin-bottom:12px;color:var(--acc);text-decoration:none";
+const volver=el("a",null,"← Volver a Pedidos");volver.href="pedidos.html";volver.className="volver";
 main.insertBefore(volver,main.firstChild);
 const cuerpo=el("div","ficha");main.append(cuerpo);
 const izq=el("div"),der=el("div");cuerpo.append(izq,der);
@@ -33,10 +33,10 @@ const RESULTADO={resuelto:"Hecho: quedó resuelto y el sistema sigue con la remi
 function resultadoTexto(r){if(!r)return"Esperando al sistema… (1–2 minutos)";if(RESULTADO[r])return RESULTADO[r];
  if(r.startsWith("ignorada_estado_")){const e=POR_ID[r.slice(16)];return`No se aplicó: el pedido ya estaba en «${e?e.t:r.slice(16)}».`}return r}
 
-let fila=null,historial=[],ordenes=[],msg="";
+let fila=null,historial=[],ordenes=[],msg="",cliente=null;
 function dibujar(){
  izq.replaceChildren();der.replaceChildren();
- const ficha=el("section","panel");ficha.append(el("h2",null,"Pedido "+numero));
+ const ficha=el("section","panel");ficha.append(el("h2",null,"Resumen"));
  if(!fila){ficha.append(el("p","msg","No se encontró este pedido en el panel."));izq.append(ficha);return}
  const dl=el("dl","datos");
  const fila_=(k,v)=>{dl.append(el("dt",null,k));const dd=el("dd");typeof v==="string"?dd.textContent=v:dd.append(v);dl.append(dd)};
@@ -46,6 +46,16 @@ function dibujar(){
  fila_("Último cambio",hace(fila.actualizado_en));
  if(fila.motivo)fila_("Motivo",MOTIVOS[fila.motivo]||fila.motivo);
  ficha.append(dl);izq.append(ficha);
+ if(sesion){const cc=el("section","panel");cc.style.marginTop="16px";cc.append(el("h2",null,"Cliente"));
+  if(!cliente){cc.append(el("p","msg","Aún no hay teléfono ni guía guardados para este pedido."))}
+  else{const d2=el("dl","datos");const f2=(k,v)=>{d2.append(el("dt",null,k));const dd=el("dd");typeof v==="string"?dd.textContent=v:dd.append(v);d2.append(dd)};
+   f2("Nombre",cliente.nombre||"—");f2("Teléfono",fmtTel(cliente.telefono));
+   f2("Guía",cliente.guia?`${cliente.transportadora?cliente.transportadora+" · ":""}${cliente.guia}`:"Aún sin guía");
+   cc.append(d2);const ct=el("div","contacto");
+   if(cliente.telefono){ct.append(botonWhatsApp(cliente.telefono),botonCopiar(fmtTel(cliente.telefono),"Copiar teléfono"))}
+   if(cliente.guia)ct.append(botonCopiar(cliente.guia,"Copiar guía"));
+   cc.append(ct)}
+  izq.append(cc)}
  const h=el("section","panel");h.style.marginTop="16px";h.append(el("h2",null,"Historial"));
  const ul=el("ul","linea");
  for(const e of historial){const li=el("li");li.append(pildora(e.estado),el("small",null,new Date(e.ocurrio_en).toLocaleString("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"})));ul.append(li)}
@@ -77,7 +87,7 @@ async function cargar(){
   api(`eventos_panel?select=estado,ocurrio_en&pedido=eq.${q}&order=ocurrio_en.asc&limit=100`)]);
  if(document.activeElement&&document.activeElement.tagName==="INPUT")return; // no borrar lo que se está escribiendo
  fila=f[0]||null;historial=h;
- if(sesion){try{ordenes=await ordenesDe(numero)}catch(e){ordenes=[]}}
+ if(sesion){try{ordenes=await ordenesDe(numero)}catch(e){ordenes=[]}try{cliente=await clienteDe(numero)}catch(e){cliente=null}}
  dibujar()}
 function alCaducar(){dibujar()}
 if(!numero){izq.append(el("p","msg mal","Falta el número de pedido. Ábralo desde la lista de Pedidos."))}

@@ -30,3 +30,15 @@ function formularioEntrada(alEntrar){
   try{guardar(await auth("password",{email:em.value.trim(),password:pw.value}));alEntrar()}
   catch(e){m.className="msg mal";m.textContent="Correo o contraseña incorrectos.";b.disabled=false}});
  return f}
+
+// Teléfono, nombre y guía de cada pedido (tabla protegida: solo la ve un asesor con sesión). Devuelve {"#5777": {...}}.
+async function clientesDe(){
+ return conToken(async t=>{
+  const r=await fetch(`${cfg.url}/rest/v1/clientes_panel?select=pedido,nombre,telefono,guia,transportadora&limit=2000`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`}});
+  if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}
+  return Object.fromEntries((await r.json()).map(x=>[x.pedido,x]))})}
+async function clienteDe(pedido){
+ return conToken(async t=>{
+  const r=await fetch(`${cfg.url}/rest/v1/clientes_panel?select=pedido,nombre,telefono,guia,transportadora&pedido=eq.${encodeURIComponent(pedido)}`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`}});
+  if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}
+  return (await r.json())[0]||null})}

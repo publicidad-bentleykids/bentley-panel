@@ -22,12 +22,25 @@ const eventos=()=>api("eventos_panel?select=pedido,estado,ocurrio_en&order=ocurr
 function hace(iso){const m=Math.max(0,Math.round((Date.now()-new Date(iso))/60000));return m<1?"ahora":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function pildora(estado){const e=POR_ID[estado]||{t:estado,tono:"gris"};return el("span","pildora "+(e.tono||""),e.t)}
+function sesionGuardada(){try{return JSON.parse(localStorage.getItem("asesor")||"null")}catch(e){return null}}
 function encabezado(activa,titulo,sub){
  const top=el("header","top"),in_=el("div","top-in");
- const m=el("a","marca");m.href="index.html";m.append("BENTLEY ",Object.assign(el("span",null,"KIDS")),"  PEDIDOS");
- const nav=el("nav");for(const[h,t]of NAV){const a=el("a",h===activa?"on":"",t);a.href=h;nav.append(a)}
+ const m=el("a","marca");m.href="index.html";m.append("BENTLEY ",el("span",null,"KIDS"));
  const v=el("div","vivo");v.id="vivo";v.append(el("span","punto"),el("span",null,"Conectando…"));
- in_.append(m,nav,v);top.append(in_);document.body.prepend(top);
+ const burger=el("button","burger");burger.type="button";burger.setAttribute("aria-label","Abrir menú");burger.setAttribute("aria-expanded","false");burger.setAttribute("aria-controls","menu");
+ burger.append(el("i"),el("i"),el("i"));
+ const nav=el("nav");nav.id="menu";nav.setAttribute("aria-label","Secciones");
+ for(const[h,t]of NAV){const a=el("a",h===activa?"on":"",t);a.href=h;if(h===activa)a.setAttribute("aria-current","page");nav.append(a)}
+ const s=sesionGuardada(),caja=el("div","sesion-m");
+ if(s){caja.append(el("span",null,"Sesión: "+(s.email||"asesor")));const so=el("button","btn sec","Salir");so.type="button";
+  so.onclick=()=>{try{localStorage.removeItem("asesor")}catch(e){}location.reload()};caja.append(so)}
+ else{caja.append(el("span",null,"Inicie sesión para ver teléfonos y cambiar estados."));const en=el("a","btn","Iniciar sesión");en.href="asesor.html";caja.append(en)}
+ nav.append(caja);
+ const cerrar=()=>{top.classList.remove("abierto");document.body.classList.remove("sin-scroll");burger.setAttribute("aria-expanded","false");burger.setAttribute("aria-label","Abrir menú")};
+ burger.onclick=()=>{const ab=top.classList.toggle("abierto");document.body.classList.toggle("sin-scroll",ab);burger.setAttribute("aria-expanded",String(ab));burger.setAttribute("aria-label",ab?"Cerrar menú":"Abrir menú")};
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrar()});
+ matchMedia("(min-width:900px)").addEventListener("change",e=>{if(e.matches)cerrar()});
+ in_.append(m,v,burger,nav);top.append(in_);document.body.prepend(top);
  const main=document.getElementById("contenido");main.prepend(el("h1",null,titulo),el("p","sub",sub))}
 function marcarVivo(ok){const v=document.getElementById("vivo");if(!v)return;v.firstChild.className="punto "+(ok?"ok":"mal");
  v.lastChild.textContent=ok?"En vivo · "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"Sin conexión, reintentando…"}
@@ -40,3 +53,12 @@ const FLUJOS={contraentrega_fuera:"Contra entrega · fuera de Bogotá",contraent
 const MOTIVOS={datos_incompletos:"Faltan datos del cliente en la orden (nombre, cédula, dirección…)",telefono_invalido:"El teléfono no sirve para WhatsApp",
  no_aparece_en_effi:"El pedido no llegó a Effi",sin_productos:"La orden no trae productos",respuesta_effi_invalida:"Effi respondió algo inesperado",
  devuelto_por_asesor:"Un asesor lo devolvió a la bandeja"};
+
+// ---------- Datos de contacto (solo con sesión): teléfono con WhatsApp directo y copiar ----------
+function fmtTel(t){const d=String(t||"").replace(/\D/g,"");const n=d.startsWith("57")&&d.length===12?d.slice(2):d;
+ return n.length===10?`+57 ${n.slice(0,3)} ${n.slice(3,6)} ${n.slice(6)}`:(t||"—")}
+function waLink(t){const d=String(t||"").replace(/\D/g,"");const n=d.length===10?"57"+d:d;return n?"https://wa.me/"+n:null}
+function botonWhatsApp(t,chico){const u=waLink(t);if(!u)return el("span");const a=el("a","btn wa"+(chico?" chico":""),"WhatsApp");a.href=u;a.target="_blank";a.rel="noopener";return a}
+function botonCopiar(texto,rotulo="Copiar"){const b=el("button","btn sec chico",rotulo);b.type="button";
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(texto);b.textContent="Copiado"}catch(e){const r=document.createRange();const s=el("span",null,texto);document.body.append(s);r.selectNodeContents(s);const g=getSelection();g.removeAllRanges();g.addRange(r);b.textContent="Seleccionado";setTimeout(()=>s.remove(),3000)}
+  setTimeout(()=>{b.textContent=rotulo},1800)};return b}

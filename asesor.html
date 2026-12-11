@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Asesor · Bentley Kids</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="app.css">
@@ -26,7 +26,7 @@ function pruebas(){
   catch(e){m.className="msg mal";m.textContent="No se pudo enviar. Revise su sesión."}b.disabled=false};
  f.append(i,b);w.append(f,m);return w}
 function entrar(){caja.replaceChildren();caja.append(formularioEntrada(pintar))}
-let hechos=new Set();
+let hechos=new Set(),cli={};
 async function lista(){const d=await pedidos();return d.filter(x=>x.estado==="requiere_asesor"&&!hechos.has(x.pedido))}
 function tabla(datos,aviso){
  caja.replaceChildren();
@@ -34,20 +34,25 @@ function tabla(datos,aviso){
  const so=el("button","btn sec","Salir");so.onclick=()=>{guardar(null);pintar()};barra.append(so);caja.append(barra);
  if(aviso)caja.append(el("p","msg ok",aviso));
  const w=el("div","tabla-w"),t=el("table"),h=el("thead"),hr=el("tr");
- for(const x of ["Pedido","Ciudad","Motivo","Desde",""])hr.append(el("th",null,x));
+ for(const x of ["Pedido","Ciudad","Desde","Motivo","Contacto",""])hr.append(el("th",null,x));
  h.append(hr);const cb=el("tbody");t.append(h,cb);w.append(t);caja.append(w);
- if(!datos.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos esperando al asesor.");td.colSpan=5;tr.append(td);cb.append(tr)}
+ if(!datos.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos esperando al asesor.");td.colSpan=6;tr.append(td);cb.append(tr)}
  for(const x of datos){
   const b=el("button","btn","Marcar resuelto");
   b.onclick=async()=>{b.disabled=true;b.textContent="Enviando…";
    try{await marcar(x.pedido);hechos.add(x.pedido);tabla(datos.filter(y=>y!==x),`Listo: ${x.pedido} quedó resuelto. El sistema lo toma en 1–2 minutos.`)}
    catch(e){b.disabled=false;b.textContent="Marcar resuelto";caja.prepend(el("p","msg mal",e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."))}};
   const td=el("td");td.append(b);
-  const tr=el("tr");const tp=el("td");tp.append(enlacePedido(x.pedido));tr.append(tp,el("td",null,x.ciudad||"—"),el("td",null,MOTIVOS[x.motivo]||x.motivo||"—"),el("td",null,hace(x.actualizado_en)),td);cb.append(tr)}
+  const tr=el("tr");const cel=(l,txt,cls)=>{const c=el("td",cls||"",txt);c.dataset.l=l;return c};
+  const tp=cel("Pedido",null,"pri");tp.append(enlacePedido(x.pedido));
+  const cl=cli[x.pedido]||{};const tc=cel("Contacto",null,"ancho");
+  if(cl.telefono){const d=el("div","acc-fila");d.append(el("span","tel",(cl.nombre?cl.nombre+" · ":"")+fmtTel(cl.telefono)),botonWhatsApp(cl.telefono,true));tc.append(d)}else tc.textContent="—";
+  td.dataset.l="";td.className="sin-etiqueta ancho";
+  tr.append(tp,cel("Ciudad",x.ciudad||"—"),cel("Desde",hace(x.actualizado_en)),cel("Motivo",MOTIVOS[x.motivo]||x.motivo||"—","ancho"),tc,td);cb.append(tr)}
  caja.append(pruebas())}
 async function pintar(){
  if(!sesion){entrar();return}
- try{tabla(await lista())}catch(e){caja.replaceChildren(el("p","msg mal","No se pudo cargar la lista."))}}
+ try{try{cli=await clientesDe()}catch(e){cli={}}tabla(await lista())}catch(e){caja.replaceChildren(el("p","msg mal","No se pudo cargar la lista."))}}
 pintar();
 setInterval(()=>{if(sesion&&!caja.querySelector("button[disabled]"))pintar()},30000);
 </script>
