@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido · Bentley Kids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="contenido"></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="sesion.js"></script>
+<script>
+const numero=(new URLSearchParams(location.search).get("p")||"").trim();
+encabezado("pedidos.html",numero||"Pedido","Estado actual, historial y cambios manuales de este pedido.");
+const main=document.getElementById("contenido");
+const volver=el("a",null,"← Volver a Pedidos");volver.href="pedidos.html";volver.style.cssText="display:inline-block;margin-bottom:12px;color:var(--acc);text-decoration:none";
+main.insertBefore(volver,main.firstChild);
+const cuerpo=el("div","ficha");main.append(cuerpo);
+const izq=el("div"),der=el("div");cuerpo.append(izq,der);
+
+// Qué puede hacer una persona según el estado actual (el motor vuelve a validar y nunca duplica remisión ni guía).
+const ACCIONES=[
+ {a:"confirmar",t:"Confirmar pedido",d:"El cliente ya confirmó (por llamada o chat). El sistema crea la remisión y la guía, se la envía al cliente y marca el pedido como preparado en Shopify.",en:["por_confirmar","en_cambio","requiere_asesor"]},
+ {a:"resolver",t:"Resuelto: continuar con remisión y guía",d:"Ya atendió al cliente y corrigió los datos en Effi. El sistema sigue solo.",en:["requiere_asesor"]},
+ {a:"devolver_asesor",t:"Devolver a la bandeja del asesor",d:"Que una persona lo revise antes de seguir.",en:["por_confirmar","en_cambio","confirmado"]},
+ {a:"preparado_manual",t:"Ya lo preparé a mano",d:"La guía y el envío se hicieron por fuera del sistema. El sistema no vuelve a tocar este pedido.",en:["por_confirmar","en_cambio","requiere_asesor","confirmado","despachando","con_guia","guia_enviada"]}];
+const RESULTADO={resuelto:"Hecho: quedó resuelto y el sistema sigue con la remisión y la guía.",confirmado_manual:"Hecho: quedó confirmado y el sistema sigue con la remisión y la guía.",
+ devuelto_al_asesor:"Hecho: volvió a la bandeja del asesor.",preparado_manual:"Hecho: quedó como preparado.",
+ pedido_no_existe:"El sistema no tiene este pedido.",accion_desconocida:"Orden no reconocida."};
+function resultadoTexto(r){if(!r)return"Esperando al sistema… (1–2 minutos)";if(RESULTADO[r])return RESULTADO[r];
+ if(r.startsWith("ignorada_estado_")){const e=POR_ID[r.slice(16)];return`No se aplicó: el pedido ya estaba en «${e?e.t:r.slice(16)}».`}return r}
+
+let fila=null,historial=[],ordenes=[],msg="";
+function dibujar(){
+ izq.replaceChildren();der.replaceChildren();
+ const ficha=el("section","panel");ficha.append(el("h2",null,"Pedido "+numero));
+ if(!fila){ficha.append(el("p","msg","No se encontró este pedido en el panel."));izq.append(ficha);return}
+ const dl=el("dl","datos");
+ const fila_=(k,v)=>{dl.append(el("dt",null,k));const dd=el("dd");typeof v==="string"?dd.textContent=v:dd.append(v);dl.append(dd)};
+ fila_("Estado",pildora(fila.estado));
+ fila_("Ciudad",fila.ciudad||"—");
+ fila_("Tipo de pedido",FLUJOS[fila.flujo]||"Contra entrega");
+ fila_("Último cambio",hace(fila.actualizado_en));
+ if(fila.motivo)fila_("Motivo",MOTIVOS[fila.motivo]||fila.motivo);
+ ficha.append(dl);izq.append(ficha);
+ const h=el("section","panel");h.style.marginTop="16px";h.append(el("h2",null,"Historial"));
+ const ul=el("ul","linea");
+ for(const e of historial){const li=el("li");li.append(pildora(e.estado),el("small",null,new Date(e.ocurrio_en).toLocaleString("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"})));ul.append(li)}
+ h.append(historial.length?ul:el("p","msg","Sin movimientos."));izq.append(h);
+
+ const ac=el("section","panel");ac.append(el("h2",null,"Cambiar el estado"));
+ if(!sesion){ac.append(el("p","msg","Inicie sesión para cambiar el estado de este pedido."),formularioEntrada(()=>{dibujar();cargar()}));der.append(ac);return}
+ const barra=el("div","sbar");barra.append(el("span","msg","Sesión: "+sesion.email));
+ const so=el("button","btn sec","Salir");so.onclick=()=>{guardar(null);dibujar()};barra.append(so);ac.append(barra);
+ const permitidas=ACCIONES.filter(x=>x.en.includes(fila.estado));
+ if(msg)ac.append(el("p","msg ok",msg));
+ if(!permitidas.length)ac.append(el("p","msg","En este estado no hay cambios manuales. "+(fila.estado==="preparado"?"El pedido ya está preparado.":"El sistema lo está atendiendo.")));
+ const caja=el("div","acciones");
+ for(const x of permitidas){
+  const b=el("button",x.a==="confirmar"?"btn":"btn sec",x.t);b.append(el("small",null,x.d));
+  b.onclick=async()=>{if(!confirm(`${x.t}\n\n${x.d}\n\nPedido ${numero}. ¿Continuar?`))return;
+   b.disabled=true;
+   try{await marcar(numero,x.a);msg="Orden enviada. El sistema la toma en 1–2 minutos.";await cargar()}
+   catch(e){b.disabled=false;msg="";ac.prepend(el("p","msg mal",e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."))}};
+  caja.append(b)}
+ ac.append(caja);
+ if(ordenes.length){const o=el("div");o.style.marginTop="14px";o.append(el("h2",null,"Órdenes recientes"));
+  for(const x of ordenes){const p=el("p","msg"+(x.resultado&&!/^(resuelto|confirmado_manual|devuelto_al_asesor|preparado_manual)$/.test(x.resultado)?" mal":""),`${x.accion}: ${resultadoTexto(x.resultado)}`);o.append(p)}
+  ac.append(o)}
+ der.append(ac)}
+async function cargar(){
+ const q=encodeURIComponent(numero);
+ const [f,h]=await Promise.all([api(`pedidos_panel?select=pedido,ciudad,estado,motivo,flujo,actualizado_en&pedido=eq.${q}`),
+  api(`eventos_panel?select=estado,ocurrio_en&pedido=eq.${q}&order=ocurrio_en.asc&limit=100`)]);
+ if(document.activeElement&&document.activeElement.tagName==="INPUT")return; // no borrar lo que se está escribiendo
+ fila=f[0]||null;historial=h;
+ if(sesion){try{ordenes=await ordenesDe(numero)}catch(e){ordenes=[]}}
+ dibujar()}
+function alCaducar(){dibujar()}
+if(!numero){izq.append(el("p","msg mal","Falta el número de pedido. Ábralo desde la lista de Pedidos."))}
+else iniciar(cargar,10000);
+</script>
+</body>
+</html>

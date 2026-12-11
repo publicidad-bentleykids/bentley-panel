@@ -11,50 +11,26 @@
 <main id="contenido"></main>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="sesion.js"></script>
 <script>
-encabezado("asesor.html","Bandeja del asesor","Pedidos que esperan a una persona. Cuando termine de atender al cliente y corregir los datos en Effi, márquelo como resuelto: el sistema sigue solo con la remisión y la guía.");
+encabezado("asesor.html","Bandeja del asesor","Pedidos que esperan a una persona. Haga clic en el número para abrir el pedido y cambiar su estado. Cuando termine de atender al cliente y corregir los datos en Effi, márquelo como resuelto: el sistema sigue solo con la remisión y la guía.");
 const main=document.getElementById("contenido");
 const caja=el("div");main.append(caja);
-let sesion=null;
-try{sesion=JSON.parse(localStorage.getItem("asesor")||"null")}catch(e){}
-function guardar(s){sesion=s;try{s?localStorage.setItem("asesor",JSON.stringify(s)):localStorage.removeItem("asesor")}catch(e){}}
-async function auth(grant,cuerpo){
- const r=await fetch(`${cfg.url}/auth/v1/token?grant_type=${grant}`,{method:"POST",headers:{apikey:cfg.anonKey,"Content-Type":"application/json"},body:JSON.stringify(cuerpo)});
- if(!r.ok)throw new Error("auth");const j=await r.json();
- return{token:j.access_token,refresh:j.refresh_token,email:(j.user||{}).email||""}}
-async function conToken(f){
- try{return await f(sesion.token)}catch(e){
-  if(e.status!==401||!sesion.refresh)throw e;
-  try{guardar(await auth("refresh_token",{refresh_token:sesion.refresh}))}catch(x){guardar(null);pintar();throw e}
-  return f(sesion.token)}}
-async function marcar(pedido,accion="resolver"){
- return conToken(async t=>{
-  const r=await fetch(`${cfg.url}/rest/v1/acciones_panel`,{method:"POST",headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({pedido,accion})});
-  if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}})}
+function alCaducar(){pintar()}
 function pruebas(){
  const w=el("div","panel");w.style.marginTop="18px";w.append(el("h2",null,"Pruebas"),el("p","msg","Vuelve a dejar un pedido de prueba como nuevo: el sistema le escribe otra vez al celular de prueba. Solo funciona con pedidos de prueba (nunca con clientes reales)."));
- const f=el("div","barra"),i=Object.assign(el("input"),{value:"#PRUEBA-7981"});i.style.cssText="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt)";
+ const f=el("div","sbar"),i=Object.assign(el("input"),{value:"#PRUEBA-7981"});i.style.cssText="font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt)";
  const b=el("button","btn sec","Reiniciar prueba"),m=el("p","msg");
  b.onclick=async()=>{b.disabled=true;m.className="msg";m.textContent="Enviando…";
   try{await marcar(i.value.trim(),"reiniciar_prueba");m.className="msg ok";m.textContent="Listo. En 1 a 5 minutos el sistema te vuelve a escribir."}
   catch(e){m.className="msg mal";m.textContent="No se pudo enviar. Revise su sesión."}b.disabled=false};
  f.append(i,b);w.append(f,m);return w}
-function entrar(){
- caja.replaceChildren();
- const f=el("form","login"),m=el("p","msg");
- const em=Object.assign(el("input"),{type:"email",placeholder:"Correo",required:true,autocomplete:"username"});
- const pw=Object.assign(el("input"),{type:"password",placeholder:"Contraseña",required:true,autocomplete:"current-password"});
- const b=Object.assign(el("button","btn","Entrar"),{type:"submit"});
- f.append(em,pw,b,m);
- f.addEventListener("submit",async ev=>{ev.preventDefault();b.disabled=true;m.className="msg";m.textContent="Entrando…";
-  try{guardar(await auth("password",{email:em.value.trim(),password:pw.value}));pintar()}
-  catch(e){m.className="msg mal";m.textContent="Correo o contraseña incorrectos.";b.disabled=false}});
- caja.append(f)}
+function entrar(){caja.replaceChildren();caja.append(formularioEntrada(pintar))}
 let hechos=new Set();
 async function lista(){const d=await pedidos();return d.filter(x=>x.estado==="requiere_asesor"&&!hechos.has(x.pedido))}
 function tabla(datos,aviso){
  caja.replaceChildren();
- const barra=el("div","barra");barra.append(el("span","msg","Sesión: "+sesion.email));
+ const barra=el("div","sbar");barra.append(el("span","msg","Sesión: "+sesion.email));
  const so=el("button","btn sec","Salir");so.onclick=()=>{guardar(null);pintar()};barra.append(so);caja.append(barra);
  if(aviso)caja.append(el("p","msg ok",aviso));
  const w=el("div","tabla-w"),t=el("table"),h=el("thead"),hr=el("tr");
@@ -67,7 +43,7 @@ function tabla(datos,aviso){
    try{await marcar(x.pedido);hechos.add(x.pedido);tabla(datos.filter(y=>y!==x),`Listo: ${x.pedido} quedó resuelto. El sistema lo toma en 1–2 minutos.`)}
    catch(e){b.disabled=false;b.textContent="Marcar resuelto";caja.prepend(el("p","msg mal",e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."))}};
   const td=el("td");td.append(b);
-  const tr=el("tr");tr.append(el("td",null,x.pedido),el("td",null,x.ciudad||"—"),el("td",null,x.motivo||"—"),el("td",null,hace(x.actualizado_en)),td);cb.append(tr)}
+  const tr=el("tr");const tp=el("td");tp.append(enlacePedido(x.pedido));tr.append(tp,el("td",null,x.ciudad||"—"),el("td",null,MOTIVOS[x.motivo]||x.motivo||"—"),el("td",null,hace(x.actualizado_en)),td);cb.append(tr)}
  caja.append(pruebas())}
 async function pintar(){
  if(!sesion){entrar();return}

@@ -18,7 +18,7 @@ iniciar(async()=>{const filas=await pedidos();const tab=document.getElementById(
  for(const e of ESTADOS){const lista=filas.filter(f=>f.estado===e.id);const col=el("section","col");
   const h=el("h3",null,e.t);h.append(el("span","n",lista.length));col.append(h);
   if(!lista.length)col.append(el("div","vacio",e.futuro?"Próximamente":"Sin pedidos"));
-  for(const f of lista){const t=el("div","tarj");t.style.setProperty("--c",e.c);t.append(el("b",null,f.pedido),el("small",null,`${f.ciudad||"—"} · ${hace(f.actualizado_en)}`));if(f.motivo)t.append(el("small",null,f.motivo));col.append(t)}
+  for(const f of lista){const t=el("div","tarj");t.style.cursor="pointer";t.onclick=()=>{location.href="pedido.html?p="+encodeURIComponent(f.pedido)};t.style.setProperty("--c",e.c);t.append(enlacePedido(f.pedido,"a"),el("small",null,`${f.ciudad||"—"} · ${hace(f.actualizado_en)}`));if(f.motivo)t.append(el("small",null,f.motivo));col.append(t)}
   tab.append(col)}});
 </script>
 </body>

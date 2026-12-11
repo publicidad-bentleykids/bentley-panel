@@ -22,7 +22,7 @@ let datos=[];
 function pintar(){const t=q.value.trim().toLowerCase();const cb=document.getElementById("cuerpo");cb.replaceChildren();
  const f=datos.filter(x=>(!se.value||x.estado===se.value)&&(!sc.value||x.ciudad===sc.value)&&(!sz.value||(sz.value==="bogota")===esBogota(x.ciudad))&&(!t||x.pedido.toLowerCase().includes(t)));
  if(!f.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos con ese filtro.");td.colSpan=4;tr.append(td);cb.append(tr)}
- for(const x of f){const tr=el("tr");const td=el("td");td.append(pildora(x.estado));tr.append(el("td",null,x.pedido),el("td",null,x.ciudad||"—"),td,el("td",null,hace(x.actualizado_en)));cb.append(tr)}
+ for(const x of f){const tr=el("tr");const td=el("td");td.append(pildora(x.estado));const tp=el("td");tp.append(enlacePedido(x.pedido));tr.append(tp,el("td",null,x.ciudad||"—"),td,el("td",null,hace(x.actualizado_en)));cb.append(tr)}
  document.getElementById("cuenta").textContent=f.length+" pedido(s)"}
 for(const i of [q,se,sc,sz])i.addEventListener("input",pintar);
 iniciar(async()=>{datos=await pedidos();const sel=sc.value;

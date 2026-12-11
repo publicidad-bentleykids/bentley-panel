@@ -35,10 +35,10 @@ iniciar(async()=>{
  const at=document.getElementById("atencion");at.replaceChildren();
  const urg=filas.filter(f=>["requiere_asesor","en_cambio"].includes(f.estado)||(f.estado==="por_confirmar"&&Date.now()-new Date(f.actualizado_en)>3600000));
  if(!urg.length)at.append(el("li","vacio","Nada pendiente por ahora."));
- for(const f of urg.slice(0,8)){const li=el("li");const d=el("div");d.append(el("b",null,f.pedido),el("br"),el("small",null,`${f.ciudad||"—"} · ${hace(f.actualizado_en)}${f.motivo?" · "+f.motivo:""}`));li.append(d,pildora(f.estado));at.append(li)}
+ for(const f of urg.slice(0,8)){const li=el("li");const d=el("div");d.append(enlacePedido(f.pedido),el("br"),el("small",null,`${f.ciudad||"—"} · ${hace(f.actualizado_en)}${f.motivo?" · "+f.motivo:""}`));li.append(d,pildora(f.estado));at.append(li)}
  const mv=document.getElementById("mov");mv.replaceChildren();
  if(!ev.length)mv.append(el("li","vacio","Aún no hay movimientos."));
- for(const e of ev){const li=el("li");const d=el("div");d.append(el("b",null,e.pedido));li.append(d,pildora(e.estado),el("small",null,hace(e.ocurrio_en)));mv.append(li)}
+ for(const e of ev){const li=el("li");const d=el("div");d.append(enlacePedido(e.pedido));li.append(d,pildora(e.estado),el("small",null,hace(e.ocurrio_en)));mv.append(li)}
 });
 </script>
 </body>

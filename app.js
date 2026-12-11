@@ -17,7 +17,7 @@ const cfg=window.PANEL_CONFIG||{};
 async function api(ruta){
  const r=await fetch(`${cfg.url}/rest/v1/${ruta}`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${cfg.anonKey}`}});
  if(!r.ok)throw new Error(r.status);return r.json()}
-const pedidos=()=>api("pedidos_panel?select=pedido,ciudad,estado,motivo,actualizado_en&order=actualizado_en.desc&limit=1000");
+const pedidos=()=>api("pedidos_panel?select=pedido,ciudad,estado,motivo,flujo,actualizado_en&order=actualizado_en.desc&limit=1000");
 const eventos=()=>api("eventos_panel?select=pedido,estado,ocurrio_en&order=ocurrio_en.desc&limit=15");
 function hace(iso){const m=Math.max(0,Math.round((Date.now()-new Date(iso))/60000));return m<1?"ahora":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -33,3 +33,10 @@ function marcarVivo(ok){const v=document.getElementById("vivo");if(!v)return;v.f
  v.lastChild.textContent=ok?"En vivo · "+new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"Sin conexión, reintentando…"}
 function iniciar(pintar,ms=10000){
  const ciclo=async()=>{try{await pintar();marcarVivo(true)}catch(e){marcarVivo(false)}};ciclo();setInterval(ciclo,ms)}
+
+// Cada número de pedido, en cualquier parte del panel, abre su ficha (pedido.html) donde se ve y se cambia su estado.
+function enlacePedido(p,tag="a",cls){const a=el(tag,cls,p);a.href="pedido.html?p="+encodeURIComponent(p);a.title="Abrir pedido";a.style.fontWeight="700";return a}
+const FLUJOS={contraentrega_fuera:"Contra entrega · fuera de Bogotá",contraentrega_bogota:"Contra entrega · Bogotá"};
+const MOTIVOS={datos_incompletos:"Faltan datos del cliente en la orden (nombre, cédula, dirección…)",telefono_invalido:"El teléfono no sirve para WhatsApp",
+ no_aparece_en_effi:"El pedido no llegó a Effi",sin_productos:"La orden no trae productos",respuesta_effi_invalida:"Effi respondió algo inesperado",
+ devuelto_por_asesor:"Un asesor lo devolvió a la bandeja"};
