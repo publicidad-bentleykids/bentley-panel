@@ -33,7 +33,7 @@ iniciar(async()=>{
   const b=el("div","barra"),i=el("i");i.style.width=(cuenta(e.id)/max*100)+"%";i.style.setProperty("--c",e.c);b.append(i);
   a.append(el("span",null,e.t),b,el("em",null,cuenta(e.id)));em.append(a)}
  const at=document.getElementById("atencion");at.replaceChildren();
- const urg=filas.filter(f=>["requiere_asesor","en_cambio"].includes(f.estado)||(f.estado==="por_confirmar"&&Date.now()-new Date(f.actualizado_en)>3600000));
+ const urg=filas.filter(f=>["requiere_asesor","en_cambio"].includes(f.estado)||f.motivo==="preventa_y_stock"||(f.estado==="por_confirmar"&&Date.now()-new Date(f.actualizado_en)>3600000));
  if(!urg.length)at.append(el("li","vacio","Nada pendiente por ahora."));
  for(const f of urg.slice(0,8)){const li=el("li");const d=el("div");d.append(enlacePedido(f.pedido),el("br"),el("small",null,`${f.ciudad||"—"} · ${hace(f.actualizado_en)}${f.motivo?" · "+f.motivo:""}`));li.append(d,pildora(f.estado));at.append(li)}
  const mv=document.getElementById("mov");mv.replaceChildren();

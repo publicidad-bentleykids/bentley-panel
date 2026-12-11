@@ -1,5 +1,6 @@
 // Utilidades compartidas por todas las páginas del panel (solo lectura, sin datos personales).
 const ESTADOS=[
+ {id:"preventa",t:"Preventa (en espera)",tono:"warn",c:"var(--warn)",activo:1},
  {id:"por_confirmar",t:"Por confirmar",tono:"warn",c:"var(--warn)",activo:1},
  {id:"en_cambio",t:"Cambiando datos",tono:"warn",c:"var(--warn)",activo:1},
  {id:"requiere_asesor",t:"Requiere asesor",tono:"bad",c:"var(--bad)",activo:1},
@@ -52,7 +53,9 @@ function enlacePedido(p,tag="a",cls){const a=el(tag,cls,p);a.href="pedido.html?p
 const FLUJOS={contraentrega_fuera:"Contra entrega · fuera de Bogotá",contraentrega_bogota:"Contra entrega · Bogotá"};
 const MOTIVOS={datos_incompletos:"Faltan datos del cliente en la orden (nombre, cédula, dirección…)",telefono_invalido:"El teléfono no sirve para WhatsApp",
  no_aparece_en_effi:"El pedido no llegó a Effi",sin_productos:"La orden no trae productos",respuesta_effi_invalida:"Effi respondió algo inesperado",
- devuelto_por_asesor:"Un asesor lo devolvió a la bandeja"};
+ devuelto_por_asesor:"Un asesor lo devolvió a la bandeja",
+ solo_preventa:"Todo el pedido es de preventa: el sistema no le escribe al cliente hasta que llegue el producto",
+ preventa_y_stock:"Mezcla preventa con productos en stock: una persona debe decidir (¿enviar aparte o esperar todo?)"};
 
 // ---------- Datos de contacto (solo con sesión): teléfono con WhatsApp directo y copiar ----------
 function fmtTel(t){const d=String(t||"").replace(/\D/g,"");const n=d.startsWith("57")&&d.length===12?d.slice(2):d;

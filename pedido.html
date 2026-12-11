@@ -23,11 +23,12 @@ const izq=el("div"),der=el("div");cuerpo.append(izq,der);
 
 // Qué puede hacer una persona según el estado actual (el motor vuelve a validar y nunca duplica remisión ni guía).
 const ACCIONES=[
+ {a:"liberar_preventa",t:"Liberar: ya llegó el producto",d:"El sistema le escribe al cliente para confirmar y sigue con remisión y guía como un pedido normal.",en:["preventa"]},
  {a:"confirmar",t:"Confirmar pedido",d:"El cliente ya confirmó (por llamada o chat). El sistema crea la remisión y la guía, se la envía al cliente y marca el pedido como preparado en Shopify.",en:["por_confirmar","en_cambio","requiere_asesor"]},
  {a:"resolver",t:"Resuelto: continuar con remisión y guía",d:"Ya atendió al cliente y corrigió los datos en Effi. El sistema sigue solo.",en:["requiere_asesor"]},
  {a:"devolver_asesor",t:"Devolver a la bandeja del asesor",d:"Que una persona lo revise antes de seguir.",en:["por_confirmar","en_cambio","confirmado"]},
- {a:"preparado_manual",t:"Ya lo preparé a mano",d:"La guía y el envío se hicieron por fuera del sistema. El sistema no vuelve a tocar este pedido.",en:["por_confirmar","en_cambio","requiere_asesor","confirmado","despachando","con_guia","guia_enviada"]}];
-const RESULTADO={resuelto:"Hecho: quedó resuelto y el sistema sigue con la remisión y la guía.",confirmado_manual:"Hecho: quedó confirmado y el sistema sigue con la remisión y la guía.",
+ {a:"preparado_manual",t:"Ya lo preparé a mano",d:"La guía y el envío se hicieron por fuera del sistema. El sistema no vuelve a tocar este pedido.",en:["preventa","por_confirmar","en_cambio","requiere_asesor","confirmado","despachando","con_guia","guia_enviada"]}];
+const RESULTADO={preventa_liberada:"Hecho: se liberó de preventa y el sistema le escribe al cliente en 1–2 minutos.",resuelto:"Hecho: quedó resuelto y el sistema sigue con la remisión y la guía.",confirmado_manual:"Hecho: quedó confirmado y el sistema sigue con la remisión y la guía.",
  devuelto_al_asesor:"Hecho: volvió a la bandeja del asesor.",preparado_manual:"Hecho: quedó como preparado.",
  pedido_no_existe:"El sistema no tiene este pedido.",accion_desconocida:"Orden no reconocida."};
 function resultadoTexto(r){if(!r)return"Esperando al sistema… (1–2 minutos)";if(RESULTADO[r])return RESULTADO[r];
