@@ -13,17 +13,18 @@
 <script src="app.js"></script>
 <script>
 encabezado("pedidos.html","Pedidos","Busque por número de pedido, filtre por estado o ciudad.");
-document.getElementById("contenido").insertAdjacentHTML("beforeend",`<div class="filtros"><input id="q" placeholder="Buscar pedido (ej. 5632)"><select id="se"><option value="">Todos los estados</option></select><select id="sc"><option value="">Todas las ciudades</option></select></div><div class="tabla-w"><table><thead><tr><th>Pedido</th><th>Ciudad</th><th>Estado</th><th>Actualizado</th></tr></thead><tbody id="cuerpo"></tbody></table></div><p class="sub" id="cuenta"></p>`);
-const q=document.getElementById("q"),se=document.getElementById("se"),sc=document.getElementById("sc");
+document.getElementById("contenido").insertAdjacentHTML("beforeend",`<div class="filtros"><input id="q" placeholder="Buscar pedido (ej. 5632)"><select id="se"><option value="">Todos los estados</option></select><select id="sz"><option value="">Todas las zonas</option><option value="fuera">Fuera de Bogotá</option><option value="bogota">Bogotá</option></select><select id="sc"><option value="">Todas las ciudades</option></select></div><div class="tabla-w"><table><thead><tr><th>Pedido</th><th>Ciudad</th><th>Estado</th><th>Actualizado</th></tr></thead><tbody id="cuerpo"></tbody></table></div><p class="sub" id="cuenta"></p>`);
+const q=document.getElementById("q"),se=document.getElementById("se"),sc=document.getElementById("sc"),sz=document.getElementById("sz");
+const esBogota=c=>(c||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes("bogota");
 for(const e of ESTADOS)se.append(new Option(e.t,e.id));
 if(POR_ID[location.hash.slice(1)])se.value=location.hash.slice(1);
 let datos=[];
 function pintar(){const t=q.value.trim().toLowerCase();const cb=document.getElementById("cuerpo");cb.replaceChildren();
- const f=datos.filter(x=>(!se.value||x.estado===se.value)&&(!sc.value||x.ciudad===sc.value)&&(!t||x.pedido.toLowerCase().includes(t)));
+ const f=datos.filter(x=>(!se.value||x.estado===se.value)&&(!sc.value||x.ciudad===sc.value)&&(!sz.value||(sz.value==="bogota")===esBogota(x.ciudad))&&(!t||x.pedido.toLowerCase().includes(t)));
  if(!f.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos con ese filtro.");td.colSpan=4;tr.append(td);cb.append(tr)}
  for(const x of f){const tr=el("tr");const td=el("td");td.append(pildora(x.estado));tr.append(el("td",null,x.pedido),el("td",null,x.ciudad||"—"),td,el("td",null,hace(x.actualizado_en)));cb.append(tr)}
  document.getElementById("cuenta").textContent=f.length+" pedido(s)"}
-for(const i of [q,se,sc])i.addEventListener("input",pintar);
+for(const i of [q,se,sc,sz])i.addEventListener("input",pintar);
 iniciar(async()=>{datos=await pedidos();const sel=sc.value;
  sc.replaceChildren(new Option("Todas las ciudades",""));for(const c of [...new Set(datos.map(d=>d.ciudad).filter(Boolean))].sort())sc.append(new Option(c,c));sc.value=sel;pintar()});
 </script>
