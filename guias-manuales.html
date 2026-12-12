@@ -27,14 +27,16 @@ const POR=["preventa","por_confirmar","en_cambio","requiere_asesor"],FALTA=["pre
 const AUTO_PROCESO=["confirmado","despachando","con_guia"],AUTO_HECHA=["guia_enviada","preparado"];
 function resumen(){
  const s=el("section","panel");s.append(el("h2",null,"Resumen: quién está en qué paso"));
- const w=el("div","tabla-w"),t=el("table"),th=el("thead"),hr=el("tr");
- for(const x of ["Tipo","Cómo sale la guía","Por confirmar","Confirmado · falta guía","Guía hecha"])hr.append(el("th",null,x));
- th.append(hr);const cb=el("tbody");t.append(th,cb);w.append(t);s.append(w);
+ const g_=el("div","res");s.append(g_);
  for(const g of GRUPOS){const l=filas.filter(g.ok);const n=(a)=>l.filter(f=>a.includes(f.estado)).length;
   const auto=g.id==="cod_fuera";
-  const tr=el("tr");const c=(lab,txt,cls)=>{const d=el("td",cls||"",String(txt));d.dataset.l=lab;tr.append(d)};
-  c("Tipo",g.t,"pri");c("Cómo sale la guía",g.nota);c("Por confirmar",n(POR));
-  c("Confirmado · falta guía",auto?`${n(AUTO_PROCESO)} (el sistema la hace solo)`:n(FALTA));c("Guía hecha",auto?n(AUTO_HECHA):n(HECHA));cb.append(tr)}
+  const c=el("div","res-c");c.append(el("h3",null,g.t),el("small",null,auto?"La guía la hace el sistema solo":"La guía la hace una persona"));
+  const f=el("div","res-n");
+  const caja=(t,v,cls)=>{const d=el("div",cls||"");d.append(el("b",null,String(v)),el("span",null,t));f.append(d)};
+  caja("Por confirmar",n(POR));
+  auto?caja("En proceso",n(AUTO_PROCESO)):caja("Falta guía",n(FALTA),n(FALTA)?"falta":"");
+  caja("Guía hecha",auto?n(AUTO_HECHA):n(HECHA));
+  c.append(f);g_.append(c)}
  return s}
 function tabla(titulo,ayuda,datos,conAccion){
  const s=el("section","panel");s.style.marginTop="18px";if(conAccion)s.id="falta-guia";
@@ -47,7 +49,7 @@ function tabla(titulo,ayuda,datos,conAccion){
   const tr=el("tr");const cel=(l,txt,cls)=>{const c=el("td",cls||"",txt);c.dataset.l=l;return c};
   const tp=cel("Pedido",null,"pri");tp.append(enlacePedido(x.pedido));
   const cl=cli[x.pedido]||{};const tc=cel("Contacto",null,"ancho");
-  if(cl.telefono){const d=el("div","acc-fila");d.append(el("span","tel",(cl.nombre?cl.nombre+" · ":"")+fmtTel(cl.telefono)),botonWhatsApp(cl.telefono,true));tc.append(d)}
+  if(cl.telefono){if(cl.nombre)tc.append(el("span","nom",cl.nombre));const d=el("div","acc-fila");d.append(el("span","tel",fmtTel(cl.telefono)),botonWhatsApp(cl.telefono,true));tc.append(d)}
   else tc.textContent=sesion?"—":"Inicie sesión";
   tr.append(tp,cel("Tipo",(x.flujo==="prepago"?"Pagado":"Contra entrega")+" · "+(esBogotaFila(x)?"Bogotá":"fuera")),cel("Ciudad",x.ciudad||"—"),cel("Desde",hace(x.actualizado_en)),tc);
   if(conAccion){const td=el("td","sin-etiqueta ancho");
