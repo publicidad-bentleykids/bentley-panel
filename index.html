@@ -12,7 +12,7 @@
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script>
-encabezado("index.html","Resumen","Cómo va la confirmación de pedidos contraentrega fuera de Bogotá. Se actualiza solo.");
+encabezado("index.html","Resumen","Cómo va la confirmación de pedidos: contra entrega y pagados, en Bogotá y fuera de Bogotá. Se actualiza solo.");
 const c=document.getElementById("contenido");
 c.insertAdjacentHTML("beforeend",`<div id="err"></div><div class="cuadro" id="kpis"></div>
 <div class="dos"><section class="panel"><h2>Embudo del pedido</h2><div id="embudo"></div></section>
@@ -25,7 +25,8 @@ iniciar(async()=>{
  const kp=document.getElementById("kpis");kp.replaceChildren();
  for(const [t,n,cl,h] of [["Pedidos en proceso",activos,"","pedidos.html"],["Por confirmar",cuenta("por_confirmar"),"","pedidos.html#por_confirmar"],
    ["Requieren asesor",cuenta("requiere_asesor")+cuenta("en_cambio"),cuenta("requiere_asesor")?"alerta":"","pedidos.html#requiere_asesor"],
-   ["Confirmados",cuenta("confirmado"),"ok","pedidos.html#confirmado"],["Preparados",cuenta("preparado"),"ok","pedidos.html#preparado"]]){
+   ["Confirmados · guía automática",cuenta("confirmado"),"ok","pedidos.html#confirmado"],
+   ["Confirmados · falta guía manual",cuenta("prepago_confirmado"),cuenta("prepago_confirmado")?"alerta":"ok","guias-manuales.html#falta-guia"],["Preparados",cuenta("preparado"),"ok","pedidos.html#preparado"]]){
   const a=el("a","kpi "+cl);a.href=h;a.append(el("small",null,t),el("b",null,n));kp.append(a)}
  const em=document.getElementById("embudo");em.replaceChildren();
  const max=Math.max(1,...ESTADOS.filter(e=>!e.futuro).map(e=>cuenta(e.id)));

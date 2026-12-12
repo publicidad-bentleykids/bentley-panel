@@ -37,7 +37,7 @@ function resumen(){
   c("Confirmado · falta guía",auto?`${n(AUTO_PROCESO)} (el sistema la hace solo)`:n(FALTA));c("Guía hecha",auto?n(AUTO_HECHA):n(HECHA));cb.append(tr)}
  return s}
 function tabla(titulo,ayuda,datos,conAccion){
- const s=el("section","panel");s.style.marginTop="18px";
+ const s=el("section","panel");s.style.marginTop="18px";if(conAccion)s.id="falta-guia";
  const h=el("h2",null,titulo);h.append(" ",el("span","n",String(datos.length)));s.append(h,el("p","msg",ayuda));
  const w=el("div","tabla-w"),t=el("table"),th=el("thead"),hr=el("tr");
  for(const x of ["Pedido","Tipo","Ciudad","Desde","Contacto",conAccion?"":null].filter(v=>v!==null))hr.append(el("th",null,x));
@@ -78,8 +78,10 @@ function pintar(){
   tabla("Confirmados: falta hacer la remisión y la guía","El cliente ya confirmó sus datos. Haga la remisión y la guía y marque «hechas».",por(FALTA).sort(ordenBog),true),
   tabla("Esperando la confirmación del cliente","El sistema ya les escribió; cuando confirmen pasan a la tabla de arriba.",por(POR).sort(ordenBog),false),
   tabla("Guía hecha","Pedidos de guía manual que ya tienen remisión y guía.",por(HECHA).slice(0,50),false))}
+let anclado=false;
 iniciar(async()=>{filas=await pedidos();if(sesion){try{cli=await clientesDe()}catch(e){cli={}}}
- if(document.activeElement&&document.activeElement.tagName==="BUTTON"&&document.activeElement.disabled)return;pintar()},15000);
+ if(document.activeElement&&document.activeElement.tagName==="BUTTON"&&document.activeElement.disabled)return;pintar();
+ if(!anclado&&location.hash=="#falta-guia"){anclado=true;const s=document.getElementById("falta-guia");if(s)s.scrollIntoView()}},15000);
 </script>
 </body>
 </html>
