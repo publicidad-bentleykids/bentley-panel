@@ -15,6 +15,15 @@ const ESTADOS=[
  {id:"enviado",t:"Enviados",tono:"gris",c:"var(--mut)",futuro:1},
  {id:"entregado",t:"Entregados",tono:"gris",c:"var(--mut)",futuro:1},
  {id:"devuelto",t:"Devueltos",tono:"gris",c:"var(--mut)",futuro:1}];
+// Cómo va el envío de una guía hecha a mano (lo marca una persona; el motor avisa al cliente al pasar a «en tránsito»).
+const ENVIOS=[{id:"guia_registrada",t:"Guía registrada",tono:"gris"},{id:"en_transito",t:"En tránsito",tono:""},{id:"novedad",t:"Con novedad",tono:"warn"},
+ {id:"entregado",t:"Entregado",tono:"ok"},{id:"devuelto",t:"Devuelto",tono:"bad"}];
+const ENVIO_POR_ID=Object.fromEntries(ENVIOS.map(e=>[e.id,e]));
+const TRANSPORTADORAS=["Inter Rapidísimo","Servientrega","Envía","Coordinadora","Otra"];
+const URL_RASTREO={"Inter Rapidísimo":"https://siguetuenvio.interrapidisimo.com/"};
+const HORAS_SIN_REVISAR=6;
+function pildoraEnvio(id){const e=ENVIO_POR_ID[id]||{t:id,tono:"gris"};return el("span","pildora "+(e.tono||""),e.t)}
+function envioSinRevisar(e){return e&&e.estado!=="entregado"&&e.estado!=="devuelto"&&(Date.now()-new Date(e.actualizado_en))/3600000>=HORAS_SIN_REVISAR}
 const POR_ID=Object.fromEntries(ESTADOS.map(e=>[e.id,e]));
 const NAV=[["index.html","Resumen"],["flujo.html","Flujo"],["asesor.html","Asesor"],["guias-manuales.html","Guías manuales"],["pedidos.html","Pedidos"],["entregas.html","Entregas"],["devoluciones.html","Devoluciones"]];
 const cfg=window.PANEL_CONFIG||{};

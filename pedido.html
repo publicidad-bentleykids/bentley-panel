@@ -27,15 +27,16 @@ const ACCIONES=[
  {a:"confirmar",t:"Confirmar pedido",d:"El cliente ya confirmó (por llamada o chat). El sistema crea la remisión y la guía, se la envía al cliente y marca el pedido como preparado en Shopify.",en:["por_confirmar","en_cambio","requiere_asesor"]},
  {a:"resolver",t:"Resuelto: continuar con remisión y guía",d:"Ya atendió al cliente y corrigió los datos en Effi. El sistema sigue solo.",en:["requiere_asesor"]},
  {a:"devolver_asesor",t:"Devolver a la bandeja del asesor",d:"Que una persona lo revise antes de seguir.",en:["por_confirmar","en_cambio","confirmado"]},
- {a:"prepago_guia_hecha",t:"Remisión y guía hechas",d:"Ya hizo la remisión y la guía de este pedido (guía manual). Queda en «Guía manual · guía hecha».",en:["prepago_confirmado"]},
  {a:"preparado_manual",t:"Ya lo preparé a mano",d:"La guía y el envío se hicieron por fuera del sistema. El sistema no vuelve a tocar este pedido.",en:["preventa","preventa_confirmada","prepago_confirmado","por_confirmar","en_cambio","requiere_asesor","confirmado","despachando","con_guia","guia_enviada"]}];
 const RESULTADO={preventa_liberada:"Hecho: se liberó de preventa y el sistema le escribe al cliente en 1–2 minutos.",resuelto:"Hecho: quedó resuelto y el sistema sigue con la remisión y la guía.",confirmado_manual:"Hecho: quedó confirmado y el sistema sigue con la remisión y la guía.",
- prepago_guia_hecha:"Hecho: el pedido quedó con la guía hecha.",devuelto_al_asesor:"Hecho: volvió a la bandeja del asesor.",preparado_manual:"Hecho: quedó como preparado.",
+ prepago_guia_hecha:"Hecho: el pedido quedó con la guía hecha.",guia_registrada:"Hecho: la guía quedó registrada.",guia_invalida:"No se guardó: el número de guía no es válido.",falta_transportadora:"No se guardó: falta la transportadora.",
+ envio_en_transito:"Hecho: el envío quedó «En tránsito».",envio_en_transito_avisado:"Hecho: «En tránsito» y se le avisó al cliente por WhatsApp.",envio_en_transito_sin_aviso:"Quedó «En tránsito», pero NO se pudo avisar al cliente. Vuelva a marcar «En tránsito» para reintentar.",
+ envio_novedad:"Hecho: el envío quedó «Con novedad».",envio_entregado:"Hecho: el envío quedó «Entregado».",envio_devuelto:"Hecho: el envío quedó «Devuelto».",estado_invalido:"Estado de envío no válido.",sin_guia_registrada:"Primero registre la guía del pedido.",devuelto_al_asesor:"Hecho: volvió a la bandeja del asesor.",preparado_manual:"Hecho: quedó como preparado.",
  pedido_no_existe:"El sistema no tiene este pedido.",accion_desconocida:"Orden no reconocida."};
 function resultadoTexto(r){if(!r)return"Esperando al sistema… (1–2 minutos)";if(RESULTADO[r])return RESULTADO[r];
  if(r.startsWith("ignorada_estado_")){const e=POR_ID[r.slice(16)];return`No se aplicó: el pedido ya estaba en «${e?e.t:r.slice(16)}».`}return r}
 
-let fila=null,historial=[],ordenes=[],msg="",cliente=null;
+let fila=null,historial=[],ordenes=[],msg="",cliente=null,eventosEnvio=[];
 function dibujar(){
  izq.replaceChildren();der.replaceChildren();
  const ficha=el("section","panel");ficha.append(el("h2",null,"Resumen"));
@@ -58,6 +59,21 @@ function dibujar(){
    if(cliente.guia)ct.append(botonCopiar(cliente.guia,"Copiar guía"));
    cc.append(ct)}
   izq.append(cc)}
+ if(sesion&&(fila.estado==="prepago_confirmado"||fila.estado==="prepago_listo"||eventosEnvio.length)){
+  const ev=el("section","panel");ev.style.marginTop="16px";ev.append(el("h2",null,"Envío y guía manual"));
+  const ult=eventosEnvio[eventosEnvio.length-1];
+  if(!ult)ev.append(el("p","msg","Aún no se ha registrado la guía de este pedido."));
+  else{const d3=el("dl","datos");const f3=(k,v)=>{d3.append(el("dt",null,k));const dd=el("dd");typeof v==="string"?dd.textContent=v:dd.append(v);d3.append(dd)};
+   f3("Guía",ult.guia||"—");f3("Estado del envío",pildoraEnvio(ult.estado));f3("Último cambio",hace(ult.ocurrio_en));ev.append(d3);
+   const ct2=el("div","contacto");if(ult.guia)ct2.append(botonCopiar(ult.guia,"Copiar guía"));
+   const tr_=cliente&&cliente.transportadora,u=URL_RASTREO[tr_];if(u){const a=el("a","btn sec chico","Rastrear en "+tr_);a.href=u;a.target="_blank";a.rel="noopener";ct2.append(a)}ev.append(ct2);
+   const ul2=el("ul","linea");for(const e of eventosEnvio){const li=el("li");li.append(pildoraEnvio(e.estado),el("small",null,new Date(e.ocurrio_en).toLocaleString("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"})+(e.guia?" · "+e.guia:"")));ul2.append(li)}
+   ev.append(ul2)}
+  if(fila.estado==="prepago_confirmado"||fila.estado==="prepago_listo"){const caj=el("div");caj.style.marginTop="12px";
+   caj.append(formGuia(numero,()=>{msg="Guía enviada. El sistema la guarda en 1–2 minutos.";cargar()}));
+   if(ult)caj.append(selectorEnvio(numero,nom=>{msg=`Envío «${nom}». El sistema lo toma en 1–2 minutos.`;cargar()},t=>{msg="";ev.prepend(el("p","msg mal",t))}));
+   ev.append(caj)}
+  izq.append(ev)}
  const h=el("section","panel");h.style.marginTop="16px";h.append(el("h2",null,"Historial"));
  const ul=el("ul","linea");
  for(const e of historial){const li=el("li");li.append(pildora(e.estado),el("small",null,new Date(e.ocurrio_en).toLocaleString("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"})));ul.append(li)}
@@ -80,7 +96,7 @@ function dibujar(){
   caja.append(b)}
  ac.append(caja);
  if(ordenes.length){const o=el("div");o.style.marginTop="14px";o.append(el("h2",null,"Órdenes recientes"));
-  for(const x of ordenes){const p=el("p","msg"+(x.resultado&&!/^(resuelto|confirmado_manual|devuelto_al_asesor|preparado_manual|prepago_guia_hecha)$/.test(x.resultado)?" mal":""),`${x.accion}: ${resultadoTexto(x.resultado)}`);o.append(p)}
+  for(const x of ordenes){const p=el("p","msg"+(x.resultado&&!/^(resuelto|confirmado_manual|devuelto_al_asesor|preparado_manual|prepago_guia_hecha|guia_registrada|envio_en_transito|envio_en_transito_avisado|envio_novedad|envio_entregado|envio_devuelto)$/.test(x.resultado)?" mal":""),`${x.accion}: ${resultadoTexto(x.resultado)}`);o.append(p)}
   ac.append(o)}
  der.append(ac)}
 async function cargar(){
@@ -89,7 +105,7 @@ async function cargar(){
   api(`eventos_panel?select=estado,ocurrio_en&pedido=eq.${q}&order=ocurrio_en.asc&limit=100`)]);
  if(document.activeElement&&document.activeElement.tagName==="INPUT")return; // no borrar lo que se está escribiendo
  fila=f[0]||null;historial=h;
- if(sesion){try{ordenes=await ordenesDe(numero)}catch(e){ordenes=[]}try{cliente=await clienteDe(numero)}catch(e){cliente=null}}
+ if(sesion){try{ordenes=await ordenesDe(numero)}catch(e){ordenes=[]}try{eventosEnvio=await eventosEnvioDe(numero)}catch(e){eventosEnvio=[]}try{cliente=await clienteDe(numero)}catch(e){cliente=null}}
  dibujar()}
 function alCaducar(){dibujar()}
 if(!numero){izq.append(el("p","msg mal","Falta el número de pedido. Ábralo desde la lista de Pedidos."))}

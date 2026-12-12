@@ -12,9 +12,9 @@ async function conToken(f){
   try{guardar(await auth("refresh_token",{refresh_token:sesion.refresh}))}catch(x){guardar(null);if(typeof alCaducar==="function")alCaducar();throw e}
   return f(sesion.token)}}
 // Envía una orden al motor (tabla acciones_panel). El motor la toma en 1-2 minutos.
-async function marcar(pedido,accion="resolver"){
+async function marcar(pedido,accion="resolver",datos){
  return conToken(async t=>{
-  const r=await fetch(`${cfg.url}/rest/v1/acciones_panel`,{method:"POST",headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({pedido,accion})});
+  const r=await fetch(`${cfg.url}/rest/v1/acciones_panel`,{method:"POST",headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(datos?{pedido,accion,datos}:{pedido,accion})});
   if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}})}
 async function ordenesDe(pedido){
  return conToken(async t=>{
@@ -42,3 +42,48 @@ async function clienteDe(pedido){
   const r=await fetch(`${cfg.url}/rest/v1/clientes_panel?select=pedido,nombre,telefono,guia,transportadora&pedido=eq.${encodeURIComponent(pedido)}`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`}});
   if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}
   return (await r.json())[0]||null})}
+
+// Seguimiento de las guías hechas a mano (tablas protegidas: solo las ve un asesor con sesión).
+async function enviosDe(){
+ return conToken(async t=>{
+  const r=await fetch(`${cfg.url}/rest/v1/envios_panel?select=pedido,guia,transportadora,estado,actualizado_en&limit=2000`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`}});
+  if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}
+  return Object.fromEntries((await r.json()).map(x=>[x.pedido,x]))})}
+async function eventosEnvioDe(pedido){
+ return conToken(async t=>{
+  const r=await fetch(`${cfg.url}/rest/v1/envios_eventos?select=estado,guia,por,ocurrio_en&pedido=eq.${encodeURIComponent(pedido)}&order=ocurrio_en.asc&limit=100`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${t}`}});
+  if(!r.ok){const e=new Error("rechazada");e.status=r.status;throw e}
+  return r.json()})}
+
+// Formulario para registrar la guía hecha a mano de un pedido (número + transportadora). alGuardar(numero) al enviarla.
+function formGuia(pedido,alGuardar){
+ const w=el("div","form-guia");
+ const abrir=Object.assign(el("button","btn","Registrar guía"),{type:"button"});
+ const f=el("form","guia-f");f.hidden=true;
+ const g=Object.assign(el("input"),{type:"text",placeholder:"Número de guía",autocomplete:"off",required:true});g.setAttribute("aria-label","Número de guía");
+ const t=el("select");t.setAttribute("aria-label","Transportadora");for(const n of TRANSPORTADORAS)t.append(new Option(n,n));
+ const ok=Object.assign(el("button","btn","Guardar guía"),{type:"submit"});
+ const no=Object.assign(el("button","btn sec","Cancelar"),{type:"button"});
+ const m=el("p","msg");
+ f.append(g,t,ok,no,m);
+ abrir.onclick=()=>{abrir.hidden=true;f.hidden=false;g.focus()};
+ no.onclick=()=>{f.hidden=true;abrir.hidden=false;m.textContent=""};
+ f.onsubmit=async ev=>{ev.preventDefault();
+  const num=g.value.replace(/[\s.-]/g,"").toUpperCase();
+  if(!/^[A-Z0-9]{6,25}$/.test(num)){m.className="msg mal";m.textContent="El número de guía debe tener entre 6 y 25 letras o números.";return}
+  if(!confirm(`Pedido ${pedido}\n\nGuía ${num} · ${t.value}\n\n¿El número está bien escrito?`))return;
+  ok.disabled=true;ok.textContent="Enviando…";
+  try{await marcar(pedido,"registrar_guia",{guia:num,transportadora:t.value});alGuardar(num)}
+  catch(e){ok.disabled=false;ok.textContent="Guardar guía";m.className="msg mal";m.textContent=e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."}};
+ w.append(abrir,f);return w}
+// Lista para cambiar cómo va el envío de una guía registrada. alCambiar(nombreDelEstado) / alFallar(mensaje).
+function selectorEnvio(pedido,alCambiar,alFallar){
+ const sel=el("select");sel.setAttribute("aria-label","Cambiar el estado del envío");
+ sel.append(new Option("Cambiar estado…",""));
+ for(const [v,tx] of [["en_transito","En tránsito (avisa al cliente)"],["novedad","Con novedad"],["entregado","Entregado"],["devuelto","Devuelto"]])sel.append(new Option(tx,v));
+ sel.onchange=async()=>{const v=sel.value;if(!v)return;const nom=ENVIO_POR_ID[v].t;
+  if(!confirm(`Pedido ${pedido}\n\nMarcar el envío como «${nom}».`+(v==="en_transito"?"\nSe le avisa al cliente por WhatsApp que su pedido va en camino.":"")+"\n\n¿Continuar?")){sel.value="";return}
+  sel.disabled=true;
+  try{await marcar(pedido,"actualizar_envio",{estado:v});alCambiar(nom)}
+  catch(er){sel.disabled=false;sel.value="";alFallar(er.status===401||er.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo.")}};
+ return sel}

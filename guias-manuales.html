@@ -16,8 +16,8 @@
 encabezado("guias-manuales.html","Guías manuales","Pedidos que el sistema confirma por WhatsApp pero cuya remisión y guía hace una persona: todos los de Bogotá y los pagados por adelantado. Los de contra entrega fuera de Bogotá van solos (se ven aquí solo en el resumen).");
 const main=document.getElementById("contenido");
 const caja=el("div");main.append(caja);
-let filas=[],cli={},hechos=new Set(),aviso="",fz="",fp="";
-function alCaducar(){cli={};pintar()}
+let filas=[],cli={},env={},hechos=new Set(),aviso="",fz="",fp="";
+function alCaducar(){cli={};env={};pintar()}
 const GRUPOS=[
  {id:"cod_fuera",t:"Contra entrega · fuera de Bogotá",nota:"guía automática",ok:f=>f.flujo==="contraentrega_fuera"},
  {id:"pag_fuera",t:"Pagado · fuera de Bogotá",nota:"guía manual",ok:f=>f.flujo==="prepago"&&!esBogotaFila(f)},
@@ -38,6 +38,29 @@ function resumen(){
   caja("Guía hecha",auto?n(AUTO_HECHA):n(HECHA));
   c.append(f);g_.append(c)}
  return s}
+function tablaSeguimiento(titulo,ayuda,datos){
+ const s=el("section","panel");s.style.marginTop="18px";s.id="seguimiento";
+ const h=el("h2",null,titulo);h.append(" ",el("span","n",String(datos.length)));s.append(h,el("p","msg",ayuda));
+ const w=el("div","tabla-w"),t=el("table"),th=el("thead"),hr=el("tr");
+ for(const x of ["Pedido","Tipo","Ciudad","Guía","Envío","Actualizado",sesion?"":null].filter(v=>v!==null))hr.append(el("th",null,x));
+ th.append(hr);const cb=el("tbody");t.append(th,cb);w.append(t);s.append(w);
+ if(!datos.length){const tr=el("tr"),td=el("td","vacio","Sin pedidos.");td.colSpan=7;tr.append(td);cb.append(tr)}
+ for(const x of datos){
+  const e=env[x.pedido],tr=el("tr");const cel=(l,txt,cls)=>{const c=el("td",cls||"",txt);c.dataset.l=l;return c};
+  const tp=cel("Pedido",null,"pri");tp.append(enlacePedido(x.pedido));
+  const tg=cel("Guía",null,"ancho");
+  if(e&&e.guia){const d=el("div","acc-fila");d.append(el("span","nom",`${e.transportadora||""} · ${e.guia}`));d.append(botonCopiar(e.guia,"Copiar"));
+   const u=URL_RASTREO[e.transportadora];if(u){const a=el("a","btn sec chico","Rastrear");a.href=u;a.target="_blank";a.rel="noopener";d.append(a)}tg.append(d)}
+  else tg.textContent=sesion?"Sin guía registrada":"Inicie sesión";
+  const te=cel("Envío",null);if(e)te.append(pildoraEnvio(e.estado));else te.textContent="—";
+  const tu=cel("Actualizado",e?hace(e.actualizado_en):hace(x.actualizado_en));
+  if(envioSinRevisar(e)){tu.append(" ",el("span","pildora warn","Revisar: +"+HORAS_SIN_REVISAR+" h sin cambios"))}
+  tr.append(tp,cel("Tipo",(x.flujo==="prepago"?"Pagado":"Contra entrega")+" · "+(esBogotaFila(x)?"Bogotá":"fuera")),cel("Ciudad",x.ciudad||"—"),tg,te,tu);
+  if(sesion){const ta=el("td","sin-etiqueta ancho");
+   if(e&&e.guia)ta.append(selectorEnvio(x.pedido,nom=>{aviso=`Listo: ${x.pedido} quedó «${nom}». El sistema lo toma en 1–2 minutos.`;pintar()},msg=>caja.prepend(el("p","msg mal",msg))));
+   tr.append(ta)}
+  cb.append(tr)}
+ return s}
 function tabla(titulo,ayuda,datos,conAccion){
  const s=el("section","panel");s.style.marginTop="18px";if(conAccion)s.id="falta-guia";
  const h=el("h2",null,titulo);h.append(" ",el("span","n",String(datos.length)));s.append(h,el("p","msg",ayuda));
@@ -53,12 +76,7 @@ function tabla(titulo,ayuda,datos,conAccion){
   else tc.textContent=sesion?"—":"Inicie sesión";
   tr.append(tp,cel("Tipo",(x.flujo==="prepago"?"Pagado":"Contra entrega")+" · "+(esBogotaFila(x)?"Bogotá":"fuera")),cel("Ciudad",x.ciudad||"—"),cel("Desde",hace(x.actualizado_en)),tc);
   if(conAccion){const td=el("td","sin-etiqueta ancho");
-   if(sesion){const b=el("button","btn","Remisión y guía hechas");
-    b.onclick=async()=>{if(!confirm(`Pedido ${x.pedido}\n\n¿Ya hizo la remisión y la guía de este pedido?`))return;
-     b.disabled=true;b.textContent="Enviando…";
-     try{await marcar(x.pedido,"prepago_guia_hecha");hechos.add(x.pedido);aviso=`Listo: ${x.pedido} quedó con la guía hecha. El sistema lo toma en 1–2 minutos.`;pintar()}
-     catch(e){b.disabled=false;b.textContent="Remisión y guía hechas";caja.prepend(el("p","msg mal",e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."))}};
-    td.append(b)}
+   if(sesion)td.append(formGuia(x.pedido,num=>{hechos.add(x.pedido);aviso=`Listo: ${x.pedido} quedó con la guía ${num}. El sistema lo toma en 1–2 minutos.`;pintar()}));
    tr.append(td)}
   cb.append(tr)}
  return s}
@@ -77,12 +95,12 @@ function pintar(){
  const por=e=>man.filter(f=>e.includes(f.estado));
  const ordenBog=(a,b)=>Number(esBogotaFila(b))-Number(esBogotaFila(a));
  caja.append(
-  tabla("Confirmados: falta hacer la remisión y la guía","El cliente ya confirmó sus datos. Haga la remisión y la guía y marque «hechas».",por(FALTA).sort(ordenBog),true),
+  tabla("Confirmados: falta hacer la remisión y la guía","El cliente ya confirmó sus datos. Haga la guía y registre aquí su número: el sistema la guarda y la deja en seguimiento.",por(FALTA).sort(ordenBog),true),
   tabla("Esperando la confirmación del cliente","El sistema ya les escribió; cuando confirmen pasan a la tabla de arriba.",por(POR).sort(ordenBog),false),
-  tabla("Guía hecha","Pedidos de guía manual que ya tienen remisión y guía.",por(HECHA).slice(0,50),false))}
+  tablaSeguimiento("Guía hecha: seguimiento del envío","Pedidos con guía registrada. Marque cómo va el envío (revise la guía en la página de la transportadora). Al pasar a «En tránsito» el cliente recibe el aviso. Las guías sin cambios hace más de "+HORAS_SIN_REVISAR+" horas se resaltan para revisarlas.",por(HECHA).slice(0,80)))}
 let anclado=false;
-iniciar(async()=>{filas=await pedidos();if(sesion){try{cli=await clientesDe()}catch(e){cli={}}}
- if(document.activeElement&&document.activeElement.tagName==="BUTTON"&&document.activeElement.disabled)return;pintar();
+iniciar(async()=>{filas=await pedidos();if(sesion){try{cli=await clientesDe()}catch(e){cli={}}try{env=await enviosDe()}catch(e){env={}}}
+ const ae=document.activeElement;if(ae&&((ae.tagName==="BUTTON"&&ae.disabled)||ae.tagName==="INPUT"||ae.tagName==="SELECT"))return;pintar();
  if(!anclado&&location.hash=="#falta-guia"){anclado=true;const s=document.getElementById("falta-guia");if(s)s.scrollIntoView()}},15000);
 </script>
 </body>

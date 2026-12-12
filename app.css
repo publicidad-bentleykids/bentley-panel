@@ -156,3 +156,11 @@ td a:not(.btn){text-decoration:none;color:var(--acc);font-weight:800}td a:not(.b
  td.sin-etiqueta .btn{width:100%;min-height:48px}
  td .acc-fila{align-items:center}
 }
+
+/* Registro de guías hechas a mano y seguimiento del envío */
+.guia-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.guia-f[hidden]{display:none}
+.guia-f input,.guia-f select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--txt);min-width:0;flex:1 1 150px}
+.guia-f .msg{flex:1 1 100%;margin:0}
+td select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--txt);max-width:100%}
+@media (max-width:640px){.guia-f input,.guia-f select,.guia-f .btn,td select{flex:1 1 100%;width:100%}}
+.form-guia+select{margin-top:10px;display:block}
