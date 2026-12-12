@@ -14,8 +14,8 @@
 <script src="sesion.js"></script>
 <script>
 encabezado("pedidos.html","Pedidos","Busque por número de pedido; con sesión iniciada también por nombre, teléfono o guía.");
-document.getElementById("contenido").insertAdjacentHTML("beforeend",`<div id="aviso-sesion"></div><div class="filtros"><input id="q" type="search" placeholder="Buscar pedido, nombre, teléfono o guía" autocomplete="off"><select id="se" aria-label="Estado"><option value="">Todos los estados</option></select><select id="sz" aria-label="Zona"><option value="">Todas las zonas</option><option value="fuera">Fuera de Bogotá</option><option value="bogota">Bogotá</option></select><select id="sc" aria-label="Ciudad"><option value="">Todas las ciudades</option></select></div><div class="tabla-w"><table><thead><tr id="cab"></tr></thead><tbody id="cuerpo"></tbody></table></div><p class="sub" id="cuenta"></p>`);
-const q=document.getElementById("q"),se=document.getElementById("se"),sc=document.getElementById("sc"),sz=document.getElementById("sz");
+document.getElementById("contenido").insertAdjacentHTML("beforeend",`<div id="aviso-sesion"></div><div class="filtros"><input id="q" type="search" placeholder="Buscar pedido, nombre, teléfono o guía" autocomplete="off"><select id="se" aria-label="Estado"><option value="">Todos los estados</option></select><select id="sz" aria-label="Zona"><option value="">Todas las zonas</option><option value="fuera">Fuera de Bogotá</option><option value="bogota">Bogotá</option></select><select id="sp" aria-label="Tipo de pago"><option value="">Todos los pagos</option><option value="cod">Contra entrega</option><option value="prepago">Pagado por adelantado</option></select><select id="sc" aria-label="Ciudad"><option value="">Todas las ciudades</option></select></div><div class="tabla-w"><table><thead><tr id="cab"></tr></thead><tbody id="cuerpo"></tbody></table></div><p class="sub" id="cuenta"></p>`);
+const q=document.getElementById("q"),se=document.getElementById("se"),sc=document.getElementById("sc"),sz=document.getElementById("sz"),sp=document.getElementById("sp");
 const esBogota=c=>(c||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes("bogota");
 const norm=t=>(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 for(const e of ESTADOS)se.append(new Option(e.t,e.id));
@@ -25,25 +25,26 @@ function alCaducar(){cli={};pintar()}
 function pintar(){const t=norm(q.value.trim());const cb=document.getElementById("cuerpo");cb.replaceChildren();
  const con=!!sesion;
  const cab=document.getElementById("cab");cab.replaceChildren();
- for(const h of (con?["Pedido","Cliente","Ciudad","Estado","Guía","Contacto","Actualizado"]:["Pedido","Ciudad","Estado","Actualizado"]))cab.append(el("th",null,h));
+ for(const h of (con?["Pedido","Cliente","Ciudad","Pago","Estado","Guía","Contacto","Actualizado"]:["Pedido","Ciudad","Pago","Estado","Actualizado"]))cab.append(el("th",null,h));
  const av=document.getElementById("aviso-sesion");av.replaceChildren();
  if(!con){const p=el("p","msg");p.append("Para ver el teléfono, la guía y escribir al WhatsApp del cliente, ");const a=el("a",null,"inicie sesión");a.href="asesor.html";a.style.color="var(--acc)";p.append(a,".");av.append(p)}
  const f=datos.filter(x=>{const c=cli[x.pedido]||{};
-  return(!se.value||x.estado===se.value)&&(!sc.value||x.ciudad===sc.value)&&(!sz.value||(sz.value==="bogota")===esBogota(x.ciudad))&&
+  return(!se.value||x.estado===se.value)&&(!sc.value||x.ciudad===sc.value)&&(!sz.value||(sz.value==="bogota")===esBogota(x.ciudad))&&(!sp.value||(sp.value==="prepago")===(x.flujo==="prepago"))&&
   (!t||norm(x.pedido).includes(t)||norm(c.nombre).includes(t)||(c.telefono||"").includes(t.replace(/\D/g,"")||"\u0000")||(c.guia||"").includes(t))});
- if(!f.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos con ese filtro.");td.colSpan=con?7:4;tr.append(td);cb.append(tr)}
+ if(!f.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos con ese filtro.");td.colSpan=con?8:5;tr.append(td);cb.append(tr)}
  for(const x of f){const c=cli[x.pedido]||{};const tr=el("tr");
   const cel=(l,cont,cls)=>{const td=el("td",cls||"");td.dataset.l=l;typeof cont==="string"||cont==null?td.textContent=cont==null?"":cont:td.append(cont);tr.append(td);return td};
   const tp=cel("Pedido","", "pri");tp.append(enlacePedido(x.pedido));
   if(con){cel("Cliente",c.nombre||"—");}
   cel("Ciudad",x.ciudad||"—");
+  cel("Pago",x.flujo==="prepago"?"Pagado":"Contra entrega");
   const te=cel("Estado","");te.append(pildora(x.estado));
   if(con){const g=cel("Guía","");g.append(c.guia?document.createTextNode((c.transportadora?c.transportadora+" · ":"")+c.guia):"—");
    const w=cel("Contacto","","ancho");if(c.telefono){const d=el("div","acc-fila");d.append(el("span","tel",fmtTel(c.telefono)),botonWhatsApp(c.telefono,true));w.append(d)}else w.textContent="—"}
   cel("Actualizado",hace(x.actualizado_en));
   cb.append(tr)}
  document.getElementById("cuenta").textContent=f.length+" pedido(s)"}
-for(const i of [q,se,sc,sz])i.addEventListener("input",pintar);
+for(const i of [q,se,sc,sz,sp])i.addEventListener("input",pintar);
 iniciar(async()=>{datos=await pedidos();
  if(sesion){try{cli=await clientesDe()}catch(e){cli={}}}
  const sel=sc.value;

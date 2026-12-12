@@ -27,9 +27,10 @@ const ACCIONES=[
  {a:"confirmar",t:"Confirmar pedido",d:"El cliente ya confirmó (por llamada o chat). El sistema crea la remisión y la guía, se la envía al cliente y marca el pedido como preparado en Shopify.",en:["por_confirmar","en_cambio","requiere_asesor"]},
  {a:"resolver",t:"Resuelto: continuar con remisión y guía",d:"Ya atendió al cliente y corrigió los datos en Effi. El sistema sigue solo.",en:["requiere_asesor"]},
  {a:"devolver_asesor",t:"Devolver a la bandeja del asesor",d:"Que una persona lo revise antes de seguir.",en:["por_confirmar","en_cambio","confirmado"]},
- {a:"preparado_manual",t:"Ya lo preparé a mano",d:"La guía y el envío se hicieron por fuera del sistema. El sistema no vuelve a tocar este pedido.",en:["preventa","preventa_confirmada","por_confirmar","en_cambio","requiere_asesor","confirmado","despachando","con_guia","guia_enviada"]}];
+ {a:"prepago_guia_hecha",t:"Remisión y guía hechas",d:"Ya hizo la remisión y la guía de este pedido pagado. Queda en «Pagados · guía hecha».",en:["prepago_confirmado"]},
+ {a:"preparado_manual",t:"Ya lo preparé a mano",d:"La guía y el envío se hicieron por fuera del sistema. El sistema no vuelve a tocar este pedido.",en:["preventa","preventa_confirmada","prepago_confirmado","por_confirmar","en_cambio","requiere_asesor","confirmado","despachando","con_guia","guia_enviada"]}];
 const RESULTADO={preventa_liberada:"Hecho: se liberó de preventa y el sistema le escribe al cliente en 1–2 minutos.",resuelto:"Hecho: quedó resuelto y el sistema sigue con la remisión y la guía.",confirmado_manual:"Hecho: quedó confirmado y el sistema sigue con la remisión y la guía.",
- devuelto_al_asesor:"Hecho: volvió a la bandeja del asesor.",preparado_manual:"Hecho: quedó como preparado.",
+ prepago_guia_hecha:"Hecho: el pedido pagado quedó con la guía hecha.",devuelto_al_asesor:"Hecho: volvió a la bandeja del asesor.",preparado_manual:"Hecho: quedó como preparado.",
  pedido_no_existe:"El sistema no tiene este pedido.",accion_desconocida:"Orden no reconocida."};
 function resultadoTexto(r){if(!r)return"Esperando al sistema… (1–2 minutos)";if(RESULTADO[r])return RESULTADO[r];
  if(r.startsWith("ignorada_estado_")){const e=POR_ID[r.slice(16)];return`No se aplicó: el pedido ya estaba en «${e?e.t:r.slice(16)}».`}return r}
@@ -79,7 +80,7 @@ function dibujar(){
   caja.append(b)}
  ac.append(caja);
  if(ordenes.length){const o=el("div");o.style.marginTop="14px";o.append(el("h2",null,"Órdenes recientes"));
-  for(const x of ordenes){const p=el("p","msg"+(x.resultado&&!/^(resuelto|confirmado_manual|devuelto_al_asesor|preparado_manual)$/.test(x.resultado)?" mal":""),`${x.accion}: ${resultadoTexto(x.resultado)}`);o.append(p)}
+  for(const x of ordenes){const p=el("p","msg"+(x.resultado&&!/^(resuelto|confirmado_manual|devuelto_al_asesor|preparado_manual|prepago_guia_hecha)$/.test(x.resultado)?" mal":""),`${x.accion}: ${resultadoTexto(x.resultado)}`);o.append(p)}
   ac.append(o)}
  der.append(ac)}
 async function cargar(){
