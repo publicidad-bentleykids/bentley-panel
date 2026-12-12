@@ -29,7 +29,7 @@ function pintar(){const t=norm(q.value.trim());const cb=document.getElementById(
  const av=document.getElementById("aviso-sesion");av.replaceChildren();
  if(!con){const p=el("p","msg");p.append("Para ver el teléfono, la guía y escribir al WhatsApp del cliente, ");const a=el("a",null,"inicie sesión");a.href="asesor.html";a.style.color="var(--acc)";p.append(a,".");av.append(p)}
  const f=datos.filter(x=>{const c=cli[x.pedido]||{};
-  return(!se.value||x.estado===se.value)&&(!sc.value||x.ciudad===sc.value)&&(!sz.value||(sz.value==="bogota")===esBogota(x.ciudad))&&(!sp.value||(sp.value==="prepago")===(x.flujo==="prepago"))&&
+  return(!se.value||x.estado===se.value)&&(!sc.value||x.ciudad===sc.value)&&(!sz.value||(sz.value==="bogota")===esBogotaFila(x))&&(!sp.value||(sp.value==="prepago")===(x.flujo==="prepago"))&&
   (!t||norm(x.pedido).includes(t)||norm(c.nombre).includes(t)||(c.telefono||"").includes(t.replace(/\D/g,"")||"\u0000")||(c.guia||"").includes(t))});
  if(!f.length){const tr=el("tr"),td=el("td","vacio","No hay pedidos con ese filtro.");td.colSpan=con?8:5;tr.append(td);cb.append(tr)}
  for(const x of f){const c=cli[x.pedido]||{};const tr=el("tr");
@@ -37,7 +37,7 @@ function pintar(){const t=norm(q.value.trim());const cb=document.getElementById(
   const tp=cel("Pedido","", "pri");tp.append(enlacePedido(x.pedido));
   if(con){cel("Cliente",c.nombre||"—");}
   cel("Ciudad",x.ciudad||"—");
-  cel("Pago",x.flujo==="prepago"?"Pagado":"Contra entrega");
+  cel("Pago",(x.flujo==="prepago"?"Pagado":"Contra entrega")+" · "+(esBogotaFila(x)?"Bogotá":"fuera"));
   const te=cel("Estado","");te.append(pildora(x.estado));
   if(con){const g=cel("Guía","");g.append(c.guia?document.createTextNode((c.transportadora?c.transportadora+" · ":"")+c.guia):"—");
    const w=cel("Contacto","","ancho");if(c.telefono){const d=el("div","acc-fila");d.append(el("span","tel",fmtTel(c.telefono)),botonWhatsApp(c.telefono,true));w.append(d)}else w.textContent="—"}

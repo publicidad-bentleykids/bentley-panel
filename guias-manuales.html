@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guías manuales · Bentley Kids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="contenido"></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="sesion.js"></script>
+<script>
+encabezado("guias-manuales.html","Guías manuales","Pedidos que el sistema confirma por WhatsApp pero cuya remisión y guía hace una persona: todos los de Bogotá y los pagados por adelantado. Los de contra entrega fuera de Bogotá van solos (se ven aquí solo en el resumen).");
+const main=document.getElementById("contenido");
+const caja=el("div");main.append(caja);
+let filas=[],cli={},hechos=new Set(),aviso="",fz="",fp="";
+function alCaducar(){cli={};pintar()}
+const GRUPOS=[
+ {id:"cod_fuera",t:"Contra entrega · fuera de Bogotá",nota:"guía automática",ok:f=>f.flujo==="contraentrega_fuera"},
+ {id:"pag_fuera",t:"Pagado · fuera de Bogotá",nota:"guía manual",ok:f=>f.flujo==="prepago"&&!esBogotaFila(f)},
+ {id:"cod_bog",t:"Contra entrega · Bogotá",nota:"guía manual",ok:f=>f.flujo==="contraentrega_bogota"},
+ {id:"pag_bog",t:"Pagado · Bogotá",nota:"guía manual",ok:f=>f.flujo==="prepago"&&esBogotaFila(f)}];
+const POR=["preventa","por_confirmar","en_cambio","requiere_asesor"],FALTA=["prepago_confirmado"],HECHA=["prepago_listo"];
+const AUTO_PROCESO=["confirmado","despachando","con_guia"],AUTO_HECHA=["guia_enviada","preparado"];
+function resumen(){
+ const s=el("section","panel");s.append(el("h2",null,"Resumen: quién está en qué paso"));
+ const w=el("div","tabla-w"),t=el("table"),th=el("thead"),hr=el("tr");
+ for(const x of ["Tipo","Cómo sale la guía","Por confirmar","Confirmado · falta guía","Guía hecha"])hr.append(el("th",null,x));
+ th.append(hr);const cb=el("tbody");t.append(th,cb);w.append(t);s.append(w);
+ for(const g of GRUPOS){const l=filas.filter(g.ok);const n=(a)=>l.filter(f=>a.includes(f.estado)).length;
+  const auto=g.id==="cod_fuera";
+  const tr=el("tr");const c=(lab,txt,cls)=>{const d=el("td",cls||"",String(txt));d.dataset.l=lab;tr.append(d)};
+  c("Tipo",g.t,"pri");c("Cómo sale la guía",g.nota);c("Por confirmar",n(POR));
+  c("Confirmado · falta guía",auto?`${n(AUTO_PROCESO)} (el sistema la hace solo)`:n(FALTA));c("Guía hecha",auto?n(AUTO_HECHA):n(HECHA));cb.append(tr)}
+ return s}
+function tabla(titulo,ayuda,datos,conAccion){
+ const s=el("section","panel");s.style.marginTop="18px";
+ const h=el("h2",null,titulo);h.append(" ",el("span","n",String(datos.length)));s.append(h,el("p","msg",ayuda));
+ const w=el("div","tabla-w"),t=el("table"),th=el("thead"),hr=el("tr");
+ for(const x of ["Pedido","Tipo","Ciudad","Desde","Contacto",conAccion?"":null].filter(v=>v!==null))hr.append(el("th",null,x));
+ th.append(hr);const cb=el("tbody");t.append(th,cb);w.append(t);s.append(w);
+ if(!datos.length){const tr=el("tr"),td=el("td","vacio","Sin pedidos.");td.colSpan=6;tr.append(td);cb.append(tr)}
+ for(const x of datos){
+  const tr=el("tr");const cel=(l,txt,cls)=>{const c=el("td",cls||"",txt);c.dataset.l=l;return c};
+  const tp=cel("Pedido",null,"pri");tp.append(enlacePedido(x.pedido));
+  const cl=cli[x.pedido]||{};const tc=cel("Contacto",null,"ancho");
+  if(cl.telefono){const d=el("div","acc-fila");d.append(el("span","tel",(cl.nombre?cl.nombre+" · ":"")+fmtTel(cl.telefono)),botonWhatsApp(cl.telefono,true));tc.append(d)}
+  else tc.textContent=sesion?"—":"Inicie sesión";
+  tr.append(tp,cel("Tipo",(x.flujo==="prepago"?"Pagado":"Contra entrega")+" · "+(esBogotaFila(x)?"Bogotá":"fuera")),cel("Ciudad",x.ciudad||"—"),cel("Desde",hace(x.actualizado_en)),tc);
+  if(conAccion){const td=el("td","sin-etiqueta ancho");
+   if(sesion){const b=el("button","btn","Remisión y guía hechas");
+    b.onclick=async()=>{if(!confirm(`Pedido ${x.pedido}\n\n¿Ya hizo la remisión y la guía de este pedido?`))return;
+     b.disabled=true;b.textContent="Enviando…";
+     try{await marcar(x.pedido,"prepago_guia_hecha");hechos.add(x.pedido);aviso=`Listo: ${x.pedido} quedó con la guía hecha. El sistema lo toma en 1–2 minutos.`;pintar()}
+     catch(e){b.disabled=false;b.textContent="Remisión y guía hechas";caja.prepend(el("p","msg mal",e.status===401||e.status===403?"Su usuario no tiene permiso para esto.":"No se pudo enviar. Intente de nuevo."))}};
+    td.append(b)}
+   tr.append(td)}
+  cb.append(tr)}
+ return s}
+function filtros(){
+ const d=el("div","filtros");
+ const sz=el("select");sz.setAttribute("aria-label","Zona");for(const [v,t] of [["","Bogotá y fuera"],["bogota","Solo Bogotá"],["fuera","Solo fuera de Bogotá"]])sz.append(new Option(t,v));sz.value=fz;
+ const sp=el("select");sp.setAttribute("aria-label","Pago");for(const [v,t] of [["","Contra entrega y pagados"],["cod","Solo contra entrega"],["prepago","Solo pagados"]])sp.append(new Option(t,v));sp.value=fp;
+ sz.onchange=()=>{fz=sz.value;pintar()};sp.onchange=()=>{fp=sp.value;pintar()};d.append(sz,sp);return d}
+function pintar(){
+ caja.replaceChildren();
+ if(!sesion){const p=el("p","msg");p.append("Para ver el teléfono y marcar guías hechas, ");const a=el("a",null,"inicie sesión");a.href="asesor.html";a.style.color="var(--acc)";p.append(a,".");caja.append(p)}
+ if(aviso)caja.append(el("p","msg ok",aviso));
+ caja.append(resumen(),el("div","msg"),filtros());
+ const man=filas.filter(f=>(f.flujo==="prepago"||f.flujo==="contraentrega_bogota")&&!hechos.has(f.pedido)&&
+  (!fz||(fz==="bogota")===esBogotaFila(f))&&(!fp||(fp==="prepago")===(f.flujo==="prepago")));
+ const por=e=>man.filter(f=>e.includes(f.estado));
+ const ordenBog=(a,b)=>Number(esBogotaFila(b))-Number(esBogotaFila(a));
+ caja.append(
+  tabla("Confirmados: falta hacer la remisión y la guía","El cliente ya confirmó sus datos. Haga la remisión y la guía y marque «hechas».",por(FALTA).sort(ordenBog),true),
+  tabla("Esperando la confirmación del cliente","El sistema ya les escribió; cuando confirmen pasan a la tabla de arriba.",por(POR).sort(ordenBog),false),
+  tabla("Guía hecha","Pedidos de guía manual que ya tienen remisión y guía.",por(HECHA).slice(0,50),false))}
+iniciar(async()=>{filas=await pedidos();if(sesion){try{cli=await clientesDe()}catch(e){cli={}}}
+ if(document.activeElement&&document.activeElement.tagName==="BUTTON"&&document.activeElement.disabled)return;pintar()},15000);
+</script>
+</body>
+</html>
