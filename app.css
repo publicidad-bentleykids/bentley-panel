@@ -164,3 +164,20 @@ td a:not(.btn){text-decoration:none;color:var(--acc);font-weight:800}td a:not(.b
 td select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--txt);max-width:100%}
 @media (max-width:640px){.guia-f input,.guia-f select,.guia-f .btn,td select{flex:1 1 100%;width:100%}}
 .form-guia+select{margin-top:10px;display:block}
+/* Envíos y PQR */
+.sel-envio{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sel-envio select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);padding:6px 10px;max-width:100%}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+.chk input{width:18px;height:18px}
+.pqr-f{display:grid;gap:8px;margin-top:10px}
+.pqr-f input,.pqr-f select,.pqr-f textarea{padding:10px 12px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);width:100%;min-width:0;font:inherit}
+.pqr-f .btn{justify-self:start}
+.pqrs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.pqr p{margin:8px 0;overflow-wrap:anywhere}
+.pqr-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pqr-res{background:var(--okbg);border-radius:10px;padding:8px 10px}
+.cuentas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0 16px}
+.cuentas button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:12px;cursor:pointer;color:var(--txt);font:inherit}
+.cuentas button b{display:block;font-size:26px;font-family:"Bebas Neue",sans-serif}
+.cuentas button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--accbg)}
+[hidden]{display:none!important}

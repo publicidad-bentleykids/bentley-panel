@@ -97,7 +97,7 @@ function pintar(){
  caja.append(
   tabla("Confirmados: falta hacer la remisión y la guía","El cliente ya confirmó sus datos. Haga la guía y registre aquí su número: el sistema la guarda y la deja en seguimiento.",por(FALTA).sort(ordenBog),true),
   tabla("Esperando la confirmación del cliente","El sistema ya les escribió; cuando confirmen pasan a la tabla de arriba.",por(POR).sort(ordenBog),false),
-  tablaSeguimiento("Guía hecha: seguimiento del envío","Pedidos con guía registrada. Marque cómo va el envío (revise la guía en la página de la transportadora). Al pasar a «En tránsito» el cliente recibe el aviso. Las guías sin cambios hace más de "+HORAS_SIN_REVISAR+" horas se resaltan para revisarlas.",por(HECHA).slice(0,80)))}
+  tablaSeguimiento("Guía hecha: seguimiento del envío","Pedidos con guía registrada. Marque cómo va el envío (revise la guía en la página de la transportadora). Al cambiar el estado el cliente recibe un WhatsApp con ese estado (si deja marcado «Avisar al cliente»). Las guías sin cambios hace más de "+HORAS_SIN_REVISAR+" horas se resaltan para revisarlas.",por(HECHA).slice(0,80)))}
 let anclado=false;
 iniciar(async()=>{filas=await pedidos();if(sesion){try{cli=await clientesDe()}catch(e){cli={}}try{env=await enviosDe()}catch(e){env={}}}
  const ae=document.activeElement;if(ae&&((ae.tagName==="BUTTON"&&ae.disabled)||ae.tagName==="INPUT"||ae.tagName==="SELECT"))return;pintar();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Devoluciones · Bentley Kids</title>
+<title>PQR · Bentley Kids</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -11,10 +11,35 @@
 <main id="contenido"></main>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="sesion.js"></script>
 <script>
-encabezado("devoluciones.html","Devoluciones","Pedidos que el cliente no recibió o devolvió.");
-document.getElementById("contenido").insertAdjacentHTML("beforeend",'<div class="pronto"><h2>Lo que verá aquí cuando se conecte</h2><p class="sub">Esta sección todavía no recibe datos. Se llena cuando el motor lea el estado de las guías en Effi.</p><ul><li>Pedidos devueltos con el motivo que anotó el domiciliario o la transportadora.</li><li>Cada devolución lista para abrir su PQR y darle seguimiento.</li><li>Filtros por motivo, ciudad y transportadora.</li><li>Qué porcentaje de pedidos contraentrega se devuelve, por ciudad.</li></ul></div>');
-iniciar(async()=>{await pedidos()});
+encabezado("devoluciones.html","PQR","Cambios, devoluciones y reclamos de pedidos ya enviados. Se abren aquí, desde la ficha del pedido o en Envíos; el sistema también abre una sola cuando el cliente toca «Tengo un problema» o la transportadora devuelve el pedido.");
+const main=document.getElementById("contenido");
+const caja=el("div");main.append(caja);
+let lista=[],filtro="activas",aviso="";
+function alCaducar(){lista=[];pintar()}
+const FILTROS_PQR=[["activas","Abiertas y en proceso",["abierta","en_proceso"]],["resuelta","Resueltas",["resuelta"]],["cerrada","Cerradas",["cerrada"]],["todas","Todas",null]];
+function pintar(){
+ caja.replaceChildren();
+ if(!sesion){const p=el("p","msg");p.append("Las PQR tienen datos de clientes: ");const a=el("a",null,"inicie sesión");a.href="asesor.html";a.style.color="var(--acc)";p.append(a," para verlas.");caja.append(p);return}
+ if(aviso)caja.append(el("p","msg ok",aviso));
+ const nueva=el("section","panel");nueva.append(el("h2",null,"Nueva PQR"),el("p","msg","Para un pedido que ya salió: talla incorrecta, llegó otro producto, sucio, incompleto, no llegó o quiere un cambio."));
+ nueva.append(formPqr(null,p=>{aviso=`PQR abierta para ${p}.`;cargar()},true));caja.append(nueva);
+ const cu=el("div","cuentas");
+ for(const[id,t,est]of FILTROS_PQR){const n=est?lista.filter(x=>est.includes(x.estado)).length:lista.length;
+  const b=el("button",id===filtro?"on":"");b.type="button";b.append(el("b",null,String(n)),el("span",null,t));b.onclick=()=>{filtro=id;pintar()};cu.append(b)}
+ caja.append(cu);
+ const est=(FILTROS_PQR.find(f=>f[0]===filtro)||[])[2];
+ const ver=lista.filter(x=>!est||est.includes(x.estado));
+ const g=el("div","pqrs");
+ if(!ver.length)caja.append(el("p","msg","No hay PQR en este grupo."));
+ for(const x of ver)g.append(tarjetaPqr(x,()=>{aviso=`PQR del pedido ${x.pedido} actualizada.`;cargar()}));
+ caja.append(g)}
+async function cargar(){
+ if(sesion){try{lista=await pqrDe()}catch(e){lista=[];throw e}}
+ const ae=document.activeElement;if(ae&&(ae.tagName==="INPUT"||ae.tagName==="SELECT"||ae.tagName==="TEXTAREA"||(ae.tagName==="BUTTON"&&ae.disabled)))return;
+ pintar()}
+iniciar(cargar,30000);
 </script>
 </body>
 </html>

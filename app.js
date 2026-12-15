@@ -15,17 +15,21 @@ const ESTADOS=[
  {id:"enviado",t:"Enviados",tono:"gris",c:"var(--mut)",futuro:1},
  {id:"entregado",t:"Entregados",tono:"gris",c:"var(--mut)",futuro:1},
  {id:"devuelto",t:"Devueltos",tono:"gris",c:"var(--mut)",futuro:1}];
-// Cómo va el envío de una guía hecha a mano (lo marca una persona; el motor avisa al cliente al pasar a «en tránsito»).
-const ENVIOS=[{id:"guia_registrada",t:"Guía registrada",tono:"gris"},{id:"en_transito",t:"En tránsito",tono:""},{id:"novedad",t:"Con novedad",tono:"warn"},
- {id:"entregado",t:"Entregado",tono:"ok"},{id:"devuelto",t:"Devuelto",tono:"bad"}];
+// Cómo va el envío: las guías de Effi las revisa el sistema cada hora; las hechas a mano las marca una persona.
+// En cada estado con «aviso» el cliente recibe un WhatsApp (una sola vez por estado).
+const ENVIOS=[{id:"guia_registrada",t:"Guía creada",tono:"gris"},{id:"en_transito",t:"En tránsito",tono:"",aviso:1},
+ {id:"en_reparto",t:"En reparto",tono:"",aviso:1},{id:"en_oficina",t:"En oficina para recoger",tono:"warn",aviso:1},
+ {id:"novedad",t:"Con novedad",tono:"warn",aviso:1},{id:"entregado",t:"Entregado",tono:"ok",aviso:1},
+ {id:"devuelto",t:"Devuelto",tono:"bad"},{id:"cancelado",t:"Cancelado",tono:"bad"}];
+const ENVIO_FINAL=["entregado","devuelto","cancelado"];
 const ENVIO_POR_ID=Object.fromEntries(ENVIOS.map(e=>[e.id,e]));
 const TRANSPORTADORAS=["Inter Rapidísimo","Servientrega","Envía","Coordinadora","Otra"];
 const URL_RASTREO={"Inter Rapidísimo":"https://siguetuenvio.interrapidisimo.com/"};
 const HORAS_SIN_REVISAR=6;
 function pildoraEnvio(id){const e=ENVIO_POR_ID[id]||{t:id,tono:"gris"};return el("span","pildora "+(e.tono||""),e.t)}
-function envioSinRevisar(e){return e&&e.estado!=="entregado"&&e.estado!=="devuelto"&&(Date.now()-new Date(e.actualizado_en))/3600000>=HORAS_SIN_REVISAR}
+function envioSinRevisar(e){return e&&!ENVIO_FINAL.includes(e.estado)&&(Date.now()-new Date(e.actualizado_en))/3600000>=HORAS_SIN_REVISAR}
 const POR_ID=Object.fromEntries(ESTADOS.map(e=>[e.id,e]));
-const NAV=[["index.html","Resumen"],["flujo.html","Flujo"],["asesor.html","Asesor"],["guias-manuales.html","Guías manuales"],["pedidos.html","Pedidos"],["entregas.html","Entregas"],["devoluciones.html","Devoluciones"]];
+const NAV=[["index.html","Resumen"],["flujo.html","Flujo"],["asesor.html","Asesor"],["guias-manuales.html","Guías manuales"],["pedidos.html","Pedidos"],["entregas.html","Envíos"],["devoluciones.html","PQR"]];
 const cfg=window.PANEL_CONFIG||{};
 async function api(ruta){
  const r=await fetch(`${cfg.url}/rest/v1/${ruta}`,{headers:{apikey:cfg.anonKey,Authorization:`Bearer ${cfg.anonKey}`}});

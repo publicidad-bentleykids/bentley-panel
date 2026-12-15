@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Entregas · Bentley Kids</title>
+<title>Envíos · Bentley Kids</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -11,10 +11,60 @@
 <main id="contenido"></main>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="sesion.js"></script>
 <script>
-encabezado("entregas.html","Entregas","Pedidos enviados y entregados al cliente final.");
-document.getElementById("contenido").insertAdjacentHTML("beforeend",'<div class="pronto"><h2>Lo que verá aquí cuando se conecte</h2><p class="sub">Esta sección todavía no recibe datos. Se llena cuando el motor lea el estado de las guías en Effi.</p><ul><li>Pedidos en camino con su transportadora y número de guía.</li><li>Pedidos entregados, con fecha y días que tardó cada ciudad.</li><li>Filtros por transportadora, ciudad y fecha de entrega.</li><li>Entregas que se demoran más de lo prometido, para avisar a tiempo.</li></ul></div>');
-iniciar(async()=>{await pedidos()});
+encabezado("entregas.html","Envíos","Pedidos que ya salieron con su guía. El sistema revisa cada hora en Effi cómo va cada guía y le escribe al cliente cuando cambia: en tránsito, en reparto, en oficina, novedad y entregado. Las guías hechas a mano se marcan aquí. Si algo pasa, cambie el estado o abra una PQR.");
+const main=document.getElementById("contenido");
+const caja=el("div");main.append(caja);
+let filas={},env={},cli={},pqrs={},grupo="camino",buscar="",aviso="",abiertos=new Set();
+function alCaducar(){env={};cli={};pqrs={};pintar()}
+const GRUPOS_ENVIO=[["camino","En camino",["guia_registrada","en_transito","en_reparto","en_oficina"]],["novedad","Con novedad",["novedad"]],
+ ["entregado","Entregados",["entregado"]],["devuelto","Devueltos o cancelados",["devuelto","cancelado"]],["todos","Todos",null]];
+function pintar(){
+ caja.replaceChildren();
+ if(!sesion){const p=el("p","msg");p.append("Esta sección muestra teléfonos y guías: ");const a=el("a",null,"inicie sesión");a.href="asesor.html";a.style.color="var(--acc)";p.append(a," para verla.");caja.append(p);return}
+ if(aviso)caja.append(el("p","msg ok",aviso));
+ const lista=Object.values(env);
+ const cu=el("div","cuentas");
+ for(const[id,t,est]of GRUPOS_ENVIO){const n=est?lista.filter(e=>est.includes(e.estado)).length:lista.length;
+  const b=el("button",id===grupo?"on":"");b.type="button";b.append(el("b",null,String(n)),el("span",null,t));b.onclick=()=>{grupo=id;pintar()};cu.append(b)}
+ caja.append(cu);
+ const fi=el("div","filtros");const q=Object.assign(el("input"),{type:"search",placeholder:"Buscar pedido, guía o nombre",value:buscar});q.setAttribute("aria-label","Buscar");
+ q.oninput=()=>{buscar=q.value;pintarTabla()};fi.append(q);caja.append(fi);
+ const zona=el("div");caja.append(zona);
+ function pintarTabla(){
+  zona.replaceChildren();
+  const est=(GRUPOS_ENVIO.find(g=>g[0]===grupo)||[])[2];
+  const b=buscar.trim().toLowerCase();
+  const datos=lista.filter(e=>!est||est.includes(e.estado)).filter(e=>!b||[e.pedido,e.guia,(cli[e.pedido]||{}).nombre].some(v=>String(v||"").toLowerCase().includes(b)))
+   .sort((a,c)=>new Date(c.actualizado_en)-new Date(a.actualizado_en)).slice(0,200);
+  const w=el("div","tabla-w"),t=el("table"),th=el("thead"),hr=el("tr");
+  for(const x of ["Pedido","Ciudad","Cliente","Guía","Envío","Actualizado",""])hr.append(el("th",null,x));
+  th.append(hr);const cb=el("tbody");t.append(th,cb);w.append(t);zona.append(w);
+  if(!datos.length){const tr=el("tr"),td=el("td","vacio","Sin pedidos en este grupo.");td.colSpan=7;tr.append(td);cb.append(tr)}
+  for(const e of datos){
+   const tr=el("tr"),f=filas[e.pedido]||{},c=cli[e.pedido]||{},ab=(pqrs[e.pedido]||[]).filter(p=>p.estado==="abierta"||p.estado==="en_proceso");
+   const cel=(l,txt,cls)=>{const d=el("td",cls||"",txt);d.dataset.l=l;return d};
+   const tp=cel("Pedido",null,"pri");tp.append(enlacePedido(e.pedido));
+   const tc=cel("Cliente",null,"ancho");if(c.telefono){if(c.nombre)tc.append(el("span","nom",c.nombre));const d=el("div","acc-fila");d.append(el("span","tel",fmtTel(c.telefono)),botonWhatsApp(c.telefono,true));tc.append(d)}else tc.textContent="—";
+   const tg=cel("Guía",null,"ancho");if(e.guia){const d=el("div","acc-fila");d.append(el("span","nom",`${e.transportadora||""} · ${e.guia}`),botonCopiar(e.guia,"Copiar"));
+    const u=URL_RASTREO[e.transportadora];if(u){const a=el("a","btn sec chico","Rastrear");a.href=u;a.target="_blank";a.rel="noopener";d.append(a)}tg.append(d)}else tg.textContent="—";
+   const te=cel("Envío",null);te.append(pildoraEnvio(e.estado));if(ab.length){te.append(" ");const a=el("a","pildora bad","PQR abierta");a.href="devoluciones.html";te.append(a)}
+   const tu=cel("Actualizado",hace(e.actualizado_en));if(envioSinRevisar(e)&&(Date.now()-new Date(e.actualizado_en))/86400000>=4)tu.append(" ",el("span","pildora warn","Sin movimiento hace días"));
+   const ta=el("td","sin-etiqueta ancho");
+   ta.append(selectorEnvio(e.pedido,nom=>{aviso=`Listo: ${e.pedido} quedó «${nom}». El sistema lo toma en 1–2 minutos.`;pintar()},m=>caja.prepend(el("p","msg mal",m))));
+   ta.append(formPqr(e.pedido,p=>{aviso=`PQR abierta para ${p}. Désele seguimiento en la sección PQR.`;cargar()}));
+   tr.append(tp,cel("Ciudad",f.ciudad||"—"),tc,tg,te,tu,ta);cb.append(tr)}
+  if(lista.length&&!datos.length&&b)zona.append(el("p","msg","Pruebe con otro grupo: la búsqueda solo mira el grupo elegido."))}
+ pintarTabla()}
+async function cargar(){
+ const fs=await pedidos();filas=Object.fromEntries(fs.map(f=>[f.pedido,f]));
+ if(sesion){try{env=await enviosDe()}catch(e){env={}}try{cli=await clientesDe()}catch(e){cli={}}
+  try{pqrs={};for(const p of await pqrDe())(pqrs[p.pedido]=pqrs[p.pedido]||[]).push(p)}catch(e){pqrs={}}}
+ const ae=document.activeElement;if(ae&&(ae.tagName==="INPUT"||ae.tagName==="SELECT"||ae.tagName==="TEXTAREA"||(ae.tagName==="BUTTON"&&ae.disabled)))return;
+ if(document.querySelector(".pqr-f:not([hidden])"))return; // hay un formulario de PQR abierto: no se borra
+ pintar()}
+iniciar(cargar,30000);
 </script>
 </body>
 </html>

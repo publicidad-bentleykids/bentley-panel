@@ -34,9 +34,11 @@ const RESULTADO={preventa_liberada:"Hecho: se liberó de preventa y el sistema l
  envio_novedad:"Hecho: el envío quedó «Con novedad».",envio_entregado:"Hecho: el envío quedó «Entregado».",envio_devuelto:"Hecho: el envío quedó «Devuelto».",estado_invalido:"Estado de envío no válido.",sin_guia_registrada:"Primero registre la guía del pedido.",devuelto_al_asesor:"Hecho: volvió a la bandeja del asesor.",preparado_manual:"Hecho: quedó como preparado.",
  pedido_no_existe:"El sistema no tiene este pedido.",accion_desconocida:"Orden no reconocida."};
 function resultadoTexto(r){if(!r)return"Esperando al sistema… (1–2 minutos)";if(RESULTADO[r])return RESULTADO[r];
+ const me=/^envio_([a-z_]+?)(_avisado|_sin_aviso)?$/.exec(r);if(me&&ENVIO_POR_ID[me[1]]){const n=ENVIO_POR_ID[me[1]].t;
+  return me[2]==="_avisado"?`Hecho: «${n}» y se le avisó al cliente por WhatsApp.`:me[2]==="_sin_aviso"?`Quedó «${n}», pero NO se pudo avisar al cliente. Vuelva a marcarlo para reintentar.`:`Hecho: el envío quedó «${n}».`}
  if(r.startsWith("ignorada_estado_")){const e=POR_ID[r.slice(16)];return`No se aplicó: el pedido ya estaba en «${e?e.t:r.slice(16)}».`}return r}
 
-let fila=null,historial=[],ordenes=[],msg="",cliente=null,eventosEnvio=[];
+let fila=null,historial=[],ordenes=[],msg="",cliente=null,eventosEnvio=[],pqrs=[];
 function dibujar(){
  izq.replaceChildren();der.replaceChildren();
  const ficha=el("section","panel");ficha.append(el("h2",null,"Resumen"));
@@ -60,20 +62,25 @@ function dibujar(){
    cc.append(ct)}
   izq.append(cc)}
  if(sesion&&(fila.estado==="prepago_confirmado"||fila.estado==="prepago_listo"||eventosEnvio.length)){
-  const ev=el("section","panel");ev.style.marginTop="16px";ev.append(el("h2",null,"Envío y guía manual"));
+  const ev=el("section","panel");ev.style.marginTop="16px";ev.append(el("h2",null,"Envío y guía"));
   const ult=eventosEnvio[eventosEnvio.length-1];
   if(!ult)ev.append(el("p","msg","Aún no se ha registrado la guía de este pedido."));
   else{const d3=el("dl","datos");const f3=(k,v)=>{d3.append(el("dt",null,k));const dd=el("dd");typeof v==="string"?dd.textContent=v:dd.append(v);d3.append(dd)};
    f3("Guía",ult.guia||"—");f3("Estado del envío",pildoraEnvio(ult.estado));f3("Último cambio",hace(ult.ocurrio_en));ev.append(d3);
    const ct2=el("div","contacto");if(ult.guia)ct2.append(botonCopiar(ult.guia,"Copiar guía"));
    const tr_=cliente&&cliente.transportadora,u=URL_RASTREO[tr_];if(u){const a=el("a","btn sec chico","Rastrear en "+tr_);a.href=u;a.target="_blank";a.rel="noopener";ct2.append(a)}ev.append(ct2);
-   const ul2=el("ul","linea");for(const e of eventosEnvio){const li=el("li");li.append(pildoraEnvio(e.estado),el("small",null,new Date(e.ocurrio_en).toLocaleString("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"})+(e.guia?" · "+e.guia:"")));ul2.append(li)}
+   const ul2=el("ul","linea");for(const e of eventosEnvio){const li=el("li");li.append(pildoraEnvio(e.estado),el("small",null,new Date(e.ocurrio_en).toLocaleString("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"})+(e.guia?" · "+e.guia:"")+(e.por?" · "+e.por:"")+(e.aviso_cliente?" · se avisó al cliente":"")));ul2.append(li)}
    ev.append(ul2)}
-  if(fila.estado==="prepago_confirmado"||fila.estado==="prepago_listo"){const caj=el("div");caj.style.marginTop="12px";
-   caj.append(formGuia(numero,()=>{msg="Guía enviada. El sistema la guarda en 1–2 minutos.";cargar()}));
-   if(ult)caj.append(selectorEnvio(numero,nom=>{msg=`Envío «${nom}». El sistema lo toma en 1–2 minutos.`;cargar()},t=>{msg="";ev.prepend(el("p","msg mal",t))}));
-   ev.append(caj)}
+  const caj=el("div");caj.style.marginTop="12px";
+  if(fila.estado==="prepago_confirmado"||fila.estado==="prepago_listo")caj.append(formGuia(numero,()=>{msg="Guía enviada. El sistema la guarda en 1–2 minutos.";cargar()}));
+  if(ult&&["prepago_listo","guia_enviada","preparado"].includes(fila.estado))caj.append(selectorEnvio(numero,nom=>{msg=`Envío «${nom}». El sistema lo toma en 1–2 minutos.`;cargar()},t=>{msg="";ev.prepend(el("p","msg mal",t))}));
+  ev.append(caj);
   izq.append(ev)}
+ if(sesion){const pq=el("section","panel");pq.style.marginTop="16px";pq.append(el("h2",null,"PQR (cambios, devoluciones y reclamos)"));
+  if(!pqrs.length)pq.append(el("p","msg","Este pedido no tiene PQR."));
+  for(const x of pqrs)pq.append(tarjetaPqr(x,()=>{msg="PQR actualizada.";cargar()},false));
+  pq.append(formPqr(numero,()=>{msg="PQR abierta. Désele seguimiento aquí o en la sección PQR.";cargar()}));
+  izq.append(pq)}
  const h=el("section","panel");h.style.marginTop="16px";h.append(el("h2",null,"Historial"));
  const ul=el("ul","linea");
  for(const e of historial){const li=el("li");li.append(pildora(e.estado),el("small",null,new Date(e.ocurrio_en).toLocaleString("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"})));ul.append(li)}
@@ -96,16 +103,17 @@ function dibujar(){
   caja.append(b)}
  ac.append(caja);
  if(ordenes.length){const o=el("div");o.style.marginTop="14px";o.append(el("h2",null,"Órdenes recientes"));
-  for(const x of ordenes){const p=el("p","msg"+(x.resultado&&!/^(resuelto|confirmado_manual|devuelto_al_asesor|preparado_manual|prepago_guia_hecha|guia_registrada|envio_en_transito|envio_en_transito_avisado|envio_novedad|envio_entregado|envio_devuelto)$/.test(x.resultado)?" mal":""),`${x.accion}: ${resultadoTexto(x.resultado)}`);o.append(p)}
+  for(const x of ordenes){const p=el("p","msg"+(x.resultado&&!/^(resuelto|confirmado_manual|devuelto_al_asesor|preparado_manual|prepago_guia_hecha|guia_registrada|preventa_liberada)$/.test(x.resultado)&&!/^envio_[a-z_]+?(_avisado)?$/.test(x.resultado)||/_sin_aviso$/.test(x.resultado||"")?" mal":""),`${x.accion}: ${resultadoTexto(x.resultado)}`);o.append(p)}
   ac.append(o)}
  der.append(ac)}
 async function cargar(){
  const q=encodeURIComponent(numero);
  const [f,h]=await Promise.all([api(`pedidos_panel?select=pedido,ciudad,estado,motivo,flujo,actualizado_en&pedido=eq.${q}`),
   api(`eventos_panel?select=estado,ocurrio_en&pedido=eq.${q}&order=ocurrio_en.asc&limit=100`)]);
- if(document.activeElement&&document.activeElement.tagName==="INPUT")return; // no borrar lo que se está escribiendo
+ const ae=document.activeElement;if(ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT"))return; // no borrar lo que se está escribiendo
+ if(document.querySelector(".pqr-f:not([hidden]) textarea")&&document.querySelector(".pqr-f:not([hidden]) textarea").value)return;
  fila=f[0]||null;historial=h;
- if(sesion){try{ordenes=await ordenesDe(numero)}catch(e){ordenes=[]}try{eventosEnvio=await eventosEnvioDe(numero)}catch(e){eventosEnvio=[]}try{cliente=await clienteDe(numero)}catch(e){cliente=null}}
+ if(sesion){try{ordenes=await ordenesDe(numero)}catch(e){ordenes=[]}try{eventosEnvio=await eventosEnvioDe(numero)}catch(e){eventosEnvio=[]}try{pqrs=await pqrDe(numero)}catch(e){pqrs=[]}try{cliente=await clienteDe(numero)}catch(e){cliente=null}}
  dibujar()}
 function alCaducar(){dibujar()}
 if(!numero){izq.append(el("p","msg mal","Falta el número de pedido. Ábralo desde la lista de Pedidos."))}
