@@ -51,14 +51,13 @@ function tablaSeguimiento(titulo,ayuda,datos){
   const tg=cel("Guía",null,"ancho");
   if(e&&e.guia){const d=el("div","acc-fila");d.append(el("span","nom",`${e.transportadora||""} · ${e.guia}`));d.append(botonCopiar(e.guia,"Copiar"));
    const u=URL_RASTREO[e.transportadora];if(u){const a=el("a","btn sec chico","Rastrear");a.href=u;a.target="_blank";a.rel="noopener";d.append(a)}tg.append(d)}
-  else tg.textContent=sesion?"Preparado, falta anotar el número":"Inicie sesión";
+  else tg.textContent=sesion?"Sin guía registrada":"Inicie sesión";
   const te=cel("Envío",null);if(e)te.append(pildoraEnvio(e.estado));else te.textContent="—";
   const tu=cel("Actualizado",e?hace(e.actualizado_en):hace(x.actualizado_en));
   if(envioSinRevisar(e)){tu.append(" ",el("span","pildora warn","Revisar: +"+HORAS_SIN_REVISAR+" h sin cambios"))}
   tr.append(tp,cel("Tipo",(x.flujo==="prepago"?"Pagado":"Contra entrega")+" · "+(esBogotaFila(x)?"Bogotá":"fuera")),cel("Ciudad",x.ciudad||"—"),tg,te,tu);
   if(sesion){const ta=el("td","sin-etiqueta ancho");
    if(e&&e.guia)ta.append(selectorEnvio(x.pedido,nom=>{aviso=`Listo: ${x.pedido} quedó «${nom}». El sistema lo toma en 1–2 minutos.`;pintar()},msg=>caja.prepend(el("p","msg mal",msg))));
-   else ta.append(formGuia(x.pedido,num=>{aviso=`Listo: ${x.pedido} quedó con la guía ${num}. El sistema lo toma en 1–2 minutos.`;pintar()}));
    tr.append(ta)}
   cb.append(tr)}
  return s}
