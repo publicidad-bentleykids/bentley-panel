@@ -71,6 +71,7 @@ const esBogotaFila=f=>f.flujo==="contraentrega_bogota"||(f.ciudad||"").normalize
 const MOTIVOS={datos_incompletos:"Faltan datos del cliente en la orden (nombre, cédula, dirección…)",telefono_invalido:"El teléfono no sirve para WhatsApp",
  no_aparece_en_effi:"El pedido no llegó a Effi",sin_productos:"La orden no trae productos",respuesta_effi_invalida:"Effi respondió algo inesperado",
  devuelto_por_asesor:"Un asesor lo devolvió a la bandeja",
+ guia_sin_numero:"Ya está preparado en Shopify, pero falta anotar el número de guía",
  remision_sin_guia:"Effi ya tiene la remisión pero todavía sin guía",preparado_en_shopify_sin_guia:"Shopify ya lo tiene preparado pero sin número de guía: escribir la guía aquí",
  solo_preventa:"Todo el pedido es de preventa: el sistema no le escribe al cliente hasta que llegue el producto",
  preventa_prepago:"Pedido pagado con producto de preventa: una persona decide cuándo escribirle",
